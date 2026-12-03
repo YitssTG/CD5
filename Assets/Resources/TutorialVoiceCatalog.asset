@@ -1,0 +1,103 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a3b252ca6607e8c458888dd782a01934, type: 3}
+  m_Name: TutorialVoiceCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::CyberDefense.Tutorial.TutorialVoiceCatalog
+  entries:
+  - clipId: ADM_01
+    clip: {fileID: 8300000, guid: f07d257fb0463964d90b32faa7197857, type: 3}
+  - clipId: ADM_02
+    clip: {fileID: 8300000, guid: de4e8577e9c8b694cbf8f899ddfd225a, type: 3}
+  - clipId: ADM_03
+    clip: {fileID: 8300000, guid: 56d226b68c782e24ead3aae13973cf03, type: 3}
+  - clipId: ADM_04
+    clip: {fileID: 8300000, guid: bbb822f6a1c421148a07368c51663dcb, type: 3}
+  - clipId: ADM_05
+    clip: {fileID: 8300000, guid: 4e2594599fe20d541bf0cb4007049ceb, type: 3}
+  - clipId: ADM_06
+    clip: {fileID: 8300000, guid: cb849db4d922233408f1b725f0bec641, type: 3}
+  - clipId: ADM_07
+    clip: {fileID: 8300000, guid: 5e93963578b158e49891f185660e2d1b, type: 3}
+  - clipId: ADM_08
+    clip: {fileID: 8300000, guid: c0d6cffd74bc76243914341ea0d1ae8f, type: 3}
+  - clipId: ADM_09
+    clip: {fileID: 8300000, guid: 543219912542f8848be344afe7cfc5c9, type: 3}
+  - clipId: ADM_10
+    clip: {fileID: 8300000, guid: c90efc2518cd64847953b1a408d6ba1a, type: 3}
+  - clipId: ADM_11
+    clip: {fileID: 8300000, guid: 3603f35ecef6adb4bbff688f52b13cf0, type: 3}
+  - clipId: ADM_12
+    clip: {fileID: 8300000, guid: 83d00c11d27e2424fb4538220544d248, type: 3}
+  - clipId: ADM_13
+    clip: {fileID: 8300000, guid: e9797fa532e31f141b947ced29e7b80f, type: 3}
+  - clipId: ADM_14
+    clip: {fileID: 8300000, guid: fa838c786b2d6424ba4be656626905f6, type: 3}
+  - clipId: ADM_15
+    clip: {fileID: 8300000, guid: cb00cf39dd838bd40b92b2d57299a3b4, type: 3}
+  - clipId: COOP_01
+    clip: {fileID: 8300000, guid: 8634a3bf375f14f4bbf985566bcc7746, type: 3}
+  - clipId: COOP_02
+    clip: {fileID: 8300000, guid: b31ffc8938552e746aab6e9011c6d6b5, type: 3}
+  - clipId: COOP_03
+    clip: {fileID: 8300000, guid: 2388664580a19e249863ab4a9bffcafa, type: 3}
+  - clipId: COOP_04
+    clip: {fileID: 8300000, guid: 0972e9b9308dc154a97397eb78347f1e, type: 3}
+  - clipId: COOP_05
+    clip: {fileID: 8300000, guid: 5e09c900e8447bd44bb1135ba4793083, type: 3}
+  - clipId: COOP_06
+    clip: {fileID: 8300000, guid: d45e959faf7a68247a5c57d418cdb39c, type: 3}
+  - clipId: COOP_07
+    clip: {fileID: 8300000, guid: 21bfb0c74c7158b45998bda526dd2547, type: 3}
+  - clipId: GEN_01
+    clip: {fileID: 8300000, guid: 9c7d259a454d1f34ebcc0d603be4919f, type: 3}
+  - clipId: GEN_02
+    clip: {fileID: 8300000, guid: 3093e504edef7cb4c832307bca2100e5, type: 3}
+  - clipId: GEN_03
+    clip: {fileID: 8300000, guid: 6e64e4a30b6059540abf3cb8b1255507, type: 3}
+  - clipId: GEN_04
+    clip: {fileID: 8300000, guid: fb5e109938ec7da4184f612e16f4bd20, type: 3}
+  - clipId: GEN_05
+    clip: {fileID: 8300000, guid: 1b80a5c254596e144b8785d829222551, type: 3}
+  - clipId: GEN_06
+    clip: {fileID: 8300000, guid: 6e9d202c6d6362842b66e82d6dac5a4f, type: 3}
+  - clipId: GEN_07
+    clip: {fileID: 8300000, guid: 4bd9857815f945045b6afeff546c2226, type: 3}
+  - clipId: GEN_08
+    clip: {fileID: 8300000, guid: e6b0f1e88f252b24887b7bf86aa79085, type: 3}
+  - clipId: GEN_09
+    clip: {fileID: 8300000, guid: c837b88ad519786409d4b7b1a0f27fea, type: 3}
+  - clipId: PEN_01
+    clip: {fileID: 8300000, guid: 4156f5b5f5e80344189c8c1a42c4ea70, type: 3}
+  - clipId: PEN_02
+    clip: {fileID: 8300000, guid: c48862ab4f8fd0b49b8baa938f73b6f6, type: 3}
+  - clipId: PEN_03
+    clip: {fileID: 8300000, guid: e7967bb2c319ccd42a69fc5acef90c6e, type: 3}
+  - clipId: PEN_04
+    clip: {fileID: 8300000, guid: 7da425c12a9b1ef4b919318143a6e903, type: 3}
+  - clipId: PEN_05
+    clip: {fileID: 8300000, guid: 59105f03e851d644b973b1c66d44e787, type: 3}
+  - clipId: PEN_06
+    clip: {fileID: 8300000, guid: 05037a4c394db5247805ec2cd533b180, type: 3}
+  - clipId: PEN_07
+    clip: {fileID: 8300000, guid: 89e82408759430e4f92c648218f4522e, type: 3}
+  - clipId: PEN_08
+    clip: {fileID: 8300000, guid: 6b3f49b2309f476439c9926d850a54d6, type: 3}
+  - clipId: PEN_09
+    clip: {fileID: 8300000, guid: eda24718415ea5546a51a3fc3e9ae0a2, type: 3}
+  - clipId: PEN_10
+    clip: {fileID: 8300000, guid: ec261f7d449319643b1125a7e6ccb0b2, type: 3}
+  - clipId: PEN_11
+    clip: {fileID: 8300000, guid: f58e06b883f7c96458e506669a43b953, type: 3}
+  - clipId: PEN_12
+    clip: {fileID: 8300000, guid: 1a858d22ae4f2f0479bbcd95b0aedf62, type: 3}
+  - clipId: PEN_13
+    clip: {fileID: 8300000, guid: 78f2d42383ab0ca4baba14e97ac05da4, type: 3}

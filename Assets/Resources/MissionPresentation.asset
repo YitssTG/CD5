@@ -11,14 +11,41 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3d0183e546804befb91a53f2750f2720, type: 3}
   m_Name: MissionPresentation
-  m_EditorClassIdentifier:
+  m_EditorClassIdentifier: 
   tabletPrefab: {fileID: 6456363405161935073, guid: d37c84bfb8ca47345bab04e1a6c622c5, type: 3}
   pentesterSkin: {fileID: 11400000, guid: ce3dcec4d48b49ec954fb73a22d822be, type: 2}
   adminSkin: {fileID: 11400000, guid: 70e4231e316d42fa808da6509d9d2e69, type: 2}
+  audioMixer: {fileID: 24100000, guid: fd2e95e311c5b5e4da32b572f6628427, type: 2}
   notification: {fileID: 8300000, guid: 35a7b929e025d674898e2f6a2d87c68a, type: 3}
   click: {fileID: 8300000, guid: 4656469a7b79f5c4a84f2ecd79f129d1, type: 3}
+  openTablet: {fileID: 8300000, guid: 88c3e0ada0c61904f95ea956c17c53e4, type: 3}
+  closeTablet: {fileID: 8300000, guid: ab3776354be641e4a9cb6fd3c5cf8530, type: 3}
+  serverOpen: {fileID: 8300000, guid: 3d8381c1f602c5f408f6a80ad2947c63, type: 3}
+  touchBeep: {fileID: 8300000, guid: 2b412c3ab6b242441aad70d4df553965, type: 3}
+  alert: {fileID: 8300000, guid: e6a6dc57348fff04cb4189d48e8ab953, type: 3}
+  scannerLoop: {fileID: 8300000, guid: a279d5d41c22c9c4198277adc953f02f, type: 3}
+  serverRoomLoop: {fileID: 8300000, guid: 12c566c5551bb71489c17979fcfaad24, type: 3}
+  electricHumLoop: {fileID: 8300000, guid: 0cdeeee22f245e743ac28f70e54394c4, type: 3}
+  computerLoop: {fileID: 8300000, guid: a2dcbd507a150164f992a63818210395, type: 3}
+  serverRoomVolume: 0.16
+  serverRoomMinDistance: 4.5
+  serverRoomMaxDistance: 24
+  serverRoomSpread: 120
+  electricHumVolume: 0.11
+  electricHumMinDistance: 1
+  electricHumMaxDistance: 8.5
+  electricHumSpread: 35
+  computerVolume: 0.13
+  computerMinDistance: 1
+  computerMaxDistance: 9
+  computerSpread: 45
   transitionSeconds: 0.25
   tabletLocalPosition: {x: 0.16, y: -0.22, z: 0.45}
   tabletLocalEuler: {x: 10, y: -8, z: -3}
   tabletScale: 1
   adaptSecurityTablet: 1
+  screenResolution: {x: 1440, y: 900}
+  screenWidth: 0.26
+  screenOffset: {x: 0, y: 0}
+  focusedTabletPosition: {x: 0, y: -0.015, z: 0.42}
+  maximumViewportHeight: 0.84

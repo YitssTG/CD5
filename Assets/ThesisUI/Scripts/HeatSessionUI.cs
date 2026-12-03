@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -34,6 +35,8 @@ namespace CyberDefense.UI
         private CanvasGroup legacyRoomControls;
         private bool rosterOpen;
         private GameObject fallbackPause;
+        private readonly Dictionary<CyberAudioChannel, SliderManager> pauseAudioSliders = new Dictionary<CyberAudioChannel, SliderManager>();
+        private bool syncingPauseAudio;
         public static bool IsPaused => pauseUI != null && pauseUI.pauseOpen;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -46,6 +49,7 @@ namespace CyberDefense.UI
 
         private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
+            if (scene.path == MenuPath && Resources.Load<GameObject>("CyberFrontend") != null) return;
             if (scene.path != MenuPath && scene.path != GamePath) return;
             if (Components<HeatSessionUI>(scene).Any()) return;
             var root = new GameObject("Heat Session UI");
@@ -88,7 +92,7 @@ namespace CyberDefense.UI
 
         private void ConfigureGameplayHUD()
         {
-            var canvas = Components<Canvas>(ownerScene).FirstOrDefault(c => c.name == "GameCanvas");
+            var canvas = FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(c => c.name == "GameCanvas");
             if (canvas == null) return;
             foreach (Transform child in canvas.transform)
             {
@@ -97,8 +101,9 @@ namespace CyberDefense.UI
                     if (ChatSystem.Instance != null) ChatSystem.Instance.ConfigureCompact(child.gameObject);
                     continue;
                 }
-                if (child.name != "Room stats" && child.name != "Room Details" && child.name != "Inventory Toggel" && child.name != "Inventory UI Panel" && child.name != "PlayerList" && child.name != "Game Pause") continue;
-                var group = child.GetComponent<CanvasGroup>() ?? child.gameObject.AddComponent<CanvasGroup>();
+                if (child.name != "Room stats" && child.name != "Room Details" && child.name != "Inventory Toggel" && child.name != "Inventory UI Panel" && child.name != "PlayerList" && child.name != "Game Pause" && child.name != "Leave_Button" && child.name != "Room Name" && child.name != "Switchtoscene2" && child.name != "Info") continue;
+                var group = child.GetComponent<CanvasGroup>();
+                if (group == null) group = child.gameObject.AddComponent<CanvasGroup>();
                 ShowGroup(group, false);
                 if (child.name == "PlayerList")
                 {
@@ -240,16 +245,118 @@ namespace CyberDefense.UI
             }
             foreach (var button in Components<ButtonManager>(scene))
                 if (button.buttonText == "Continue") button.onClick = Action(pauseManager.ClosePauseMenu);
+            BindPauseAudio(scene);
         }
 
-        private void OnPauseOpened() { pauseOpen = true; RefreshGameplayInput(); }
+        private void BindPauseAudio(Scene scene)
+        {
+            CyberAudioSettings.EnsureInitialized();
+            foreach (var um in Components<UIManagerAudio>(scene)) um.enabled = false;
+            pauseAudioSliders.Clear();
+
+            var allSliders = Components<SliderManager>(scene).ToList();
+            SliderManager sfxRowTemplate = null;
+            foreach (var sm in allSliders)
+            {
+                if (sm == null || sm.mainSlider == null) continue;
+                string parentName = sm.transform.parent != null ? sm.transform.parent.name : string.Empty;
+                if (parentName == "Master Volume") BindPauseSlider(sm, CyberAudioChannel.Master);
+                else if (parentName == "Music Volume") BindPauseSlider(sm, CyberAudioChannel.Music);
+                else if (parentName == "SFX Volume") { sfxRowTemplate = sm; BindPauseSlider(sm, CyberAudioChannel.SFX); }
+                else if (parentName == "UI Volume") BindPauseSlider(sm, CyberAudioChannel.UI);
+                else if (parentName == "Ambience Volume") BindPauseSlider(sm, CyberAudioChannel.Ambience);
+                else if (parentName == "Voice Volume") BindPauseSlider(sm, CyberAudioChannel.Voice);
+                else if (parentName == "Instructor Volume") BindPauseSlider(sm, CyberAudioChannel.Instructor);
+            }
+
+            if (sfxRowTemplate != null && sfxRowTemplate.transform.parent != null && sfxRowTemplate.transform.parent.parent != null)
+            {
+                Transform listParent = sfxRowTemplate.transform.parent.parent;
+                GameObject rowPrefab = sfxRowTemplate.transform.parent.gameObject;
+                if (!pauseAudioSliders.ContainsKey(CyberAudioChannel.Ambience))
+                    ClonePauseSliderRow(rowPrefab, listParent, "Ambience Volume", "AmbienceVolume", "Ambiente", CyberAudioChannel.Ambience);
+                if (!pauseAudioSliders.ContainsKey(CyberAudioChannel.Voice))
+                    ClonePauseSliderRow(rowPrefab, listParent, "Voice Volume", "VoiceVolume", "Voz", CyberAudioChannel.Voice);
+                if (!pauseAudioSliders.ContainsKey(CyberAudioChannel.Instructor))
+                    ClonePauseSliderRow(rowPrefab, listParent, "Instructor Volume", "InstructorVolume", "Instructor", CyberAudioChannel.Instructor);
+            }
+
+            CyberAudioSettings.OnVolumeChanged -= OnExternalAudioChanged;
+            CyberAudioSettings.OnVolumeChanged += OnExternalAudioChanged;
+            SyncPauseAudioSliders();
+        }
+
+        private void ClonePauseSliderRow(GameObject templateRow, Transform parent, string rowName, string saveKey, string labelText, CyberAudioChannel channel)
+        {
+            var clone = Instantiate(templateRow, parent);
+            clone.name = rowName;
+            foreach (var txt in clone.GetComponentsInChildren<TMP_Text>(true))
+            {
+                if (txt.gameObject.name.IndexOf("Title", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    txt.gameObject.name.IndexOf("Text", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    if (txt.text.IndexOf("%", StringComparison.Ordinal) < 0)
+                    {
+                        var loc = txt.GetComponent<LocalizedObject>();
+                        if (loc != null) loc.enabled = false;
+                        txt.text = labelText;
+                    }
+                }
+            }
+            var sm = clone.GetComponentInChildren<SliderManager>(true);
+            if (sm != null)
+            {
+                sm.saveKey = saveKey;
+                BindPauseSlider(sm, channel);
+            }
+        }
+
+        private void BindPauseSlider(SliderManager sm, CyberAudioChannel channel)
+        {
+            if (sm == null || sm.mainSlider == null) return;
+            sm.saveValue = false;
+            sm.mainSlider.minValue = 0f;
+            sm.mainSlider.maxValue = 1f;
+            pauseAudioSliders[channel] = sm;
+            sm.mainSlider.onValueChanged.AddListener(v =>
+            {
+                if (syncingPauseAudio) return;
+                CyberAudioSettings.SetVolume(channel, v);
+            });
+        }
+
+        private void SyncPauseAudioSliders()
+        {
+            syncingPauseAudio = true;
+            foreach (var kv in pauseAudioSliders)
+            {
+                if (kv.Value == null || kv.Value.mainSlider == null) continue;
+                kv.Value.mainSlider.SetValueWithoutNotify(CyberAudioSettings.GetVolume(kv.Key));
+                kv.Value.UpdateUI();
+            }
+            syncingPauseAudio = false;
+        }
+
+        private void OnExternalAudioChanged(CyberAudioChannel channel, float value)
+        {
+            if (!pauseAudioSliders.TryGetValue(channel, out var sm) || sm == null || sm.mainSlider == null) return;
+            syncingPauseAudio = true;
+            if (Mathf.Abs(sm.mainSlider.value - value) > 0.001f)
+            {
+                sm.mainSlider.SetValueWithoutNotify(value);
+                sm.UpdateUI();
+            }
+            syncingPauseAudio = false;
+        }
+
+        private void OnPauseOpened() { pauseOpen = true; Time.timeScale = 1f; SyncPauseAudioSliders(); RefreshGameplayInput(); }
         private void OnPauseClosed() { pauseOpen = false; RefreshGameplayInput(); }
 
         private void Update()
         {
-            if (!inGame || Keyboard.current == null) return;
+            if (!inGame || Keyboard.current == null || CyberFrontEnd.IsBlocking) return;
             var chat = ChatSystem.Instance;
-            if (!IsPaused && !RoleTerminalUI.TabletVisible && !RoleTerminalUI.IsOpen)
+            if (!IsPaused)
             {
                 if (Keyboard.current.f2Key.wasPressedThisFrame && chat != null) chat.SetOpen(!chat.IsOpen);
                 if (Keyboard.current.f3Key.wasPressedThisFrame && !RoleTerminalUI.IsTyping) rosterOpen = !rosterOpen;
@@ -264,7 +371,9 @@ namespace CyberDefense.UI
         private void LateUpdate()
         {
             if (!inGame) return;
-            bool busy = IsPaused || RoleTerminalUI.TabletVisible || RoleTerminalUI.IsOpen;
+            // Fusion can spawn GameCanvas after sceneLoaded/LoadUI has run.
+            if (roster == null || legacyRoomControls == null) ConfigureGameplayHUD();
+            bool busy = IsPaused || CyberFrontEnd.IsBlocking;
             if (busy) { rosterOpen = false; if (ChatSystem.Instance != null && ChatSystem.Instance.IsOpen) ChatSystem.Instance.SetOpen(false); }
             ShowGroup(roster, rosterOpen);
             ShowGroup(legacyRoomControls, false);
@@ -274,7 +383,7 @@ namespace CyberDefense.UI
         public static void RefreshGameplayInput()
         {
             bool canPlay = RoleManager.Instance != null && RoleManager.Instance.IsOnline &&
-                RoleManager.Instance.GameStarted && !IsPaused && !RoleTerminalUI.IsOpen && !RoleTerminalUI.IsTyping &&
+                RoleManager.Instance.GameStarted && !IsPaused && !CyberFrontEnd.IsBlocking && !RoleTerminalUI.IsOpen && !RoleTerminalUI.IsTyping &&
                 !(ChatSystem.Instance != null && ChatSystem.Instance.IsOpen) && !(pauseUI != null && pauseUI.rosterOpen);
             SetInput(canPlay);
             if (FusionConnection.Instance != null &&
@@ -324,6 +433,7 @@ namespace CyberDefense.UI
 
         private void OnDestroy()
         {
+            CyberAudioSettings.OnVolumeChanged -= OnExternalAudioChanged;
             if (pauseUI == this) pauseUI = null;
             if (pauseManager != null)
             {

@@ -41,6 +41,12 @@ public class RoleSelectionUI : MonoBehaviour
     {
         if (roleManager == null) roleManager = RoleManager.Instance;
         if (!built) return;
+        if (CyberDefense.UI.CyberFrontEnd.IsBlocking)
+        {
+            panelRoot.SetActive(false); hudLabel.gameObject.SetActive(false);
+            if (roleManager != null && roleManager.IsOnline) ReconcileLocalRole();
+            SetLocalInput(false); return;
+        }
         var mission = CooperativeIncident.Instance;
         if (mission != null && mission.IsOnline && mission.Phase != MissionPhase.Waiting)
         {

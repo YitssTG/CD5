@@ -17,6 +17,7 @@ public class TabletPresentation : MonoBehaviour
     private Image tabletScreen;
     private float focusBlend;
     private Canvas screenCanvas;
+    private float modelHeight=.253f;
     public void Initialize(PlayerRole playerRole, bool isLocal)
     {
         role = playerRole; local = isLocal; config = MissionPresentationConfig.Load();
@@ -48,10 +49,11 @@ public class TabletPresentation : MonoBehaviour
             var cam = Camera.main;
             if (cam == null) return;
             focusBlend = Mathf.MoveTowards(focusBlend, RoleTerminalUI.TabletInteractive ? 1 : 0, Time.unscaledDeltaTime * 5);
-            Vector3 offset = Vector3.Lerp(config.tabletLocalPosition, new Vector3(0, -.015f, .42f), focusBlend) + Vector3.down * (1 - blend) * .5f;
+            Vector3 offset = Vector3.Lerp(config.tabletLocalPosition, config.focusedTabletPosition, focusBlend) + Vector3.down * (1 - blend) * .5f;
             prop.position = cam.transform.TransformPoint(offset);
             prop.rotation = cam.transform.rotation * Quaternion.Euler(Vector3.Lerp(config.tabletLocalEuler, Vector3.zero, focusBlend) + Vector3.right * (1 - blend) * 35);
-            prop.localScale = Vector3.one * config.tabletScale * Mathf.Lerp(1, 1.15f, focusBlend);
+            float fit=2*config.focusedTabletPosition.z*Mathf.Tan(cam.fieldOfView*Mathf.Deg2Rad*.5f)*config.maximumViewportHeight/Mathf.Max(.01f,modelHeight);
+            prop.localScale = Vector3.one * Mathf.Lerp(config.tabletScale,Mathf.Min(config.tabletScale*1.15f,fit),focusBlend);
             if (screenCanvas != null) screenCanvas.worldCamera = cam;
         }
         else
@@ -94,6 +96,7 @@ public class TabletPresentation : MonoBehaviour
         if (renderer == null) return wrapper;
         Bounds bounds = renderer.bounds;
         float factor = .32f / Mathf.Max(.001f, bounds.size.x);
+        modelHeight=bounds.size.y*factor;
         model.transform.localScale *= factor;
         model.transform.localPosition = -bounds.center * factor;
         // The owner hosts the actual role UI here; remote copies show only status.
@@ -102,9 +105,9 @@ public class TabletPresentation : MonoBehaviour
         var canvas = screen.GetComponent<Canvas>(); canvas.renderMode = RenderMode.WorldSpace;
         screenCanvas = canvas;
         var rect = screen.GetComponent<RectTransform>();
-        rect.sizeDelta = new Vector2(1440, 900);
-        rect.localScale = Vector3.one * (.26f / 1440);
-        rect.localPosition = new Vector3(0, 0, -bounds.extents.z * factor - .001f);
+        rect.sizeDelta = config.screenResolution;
+        rect.localScale = Vector3.one * (config.screenWidth / config.screenResolution.x);
+        rect.localPosition = new Vector3(config.screenOffset.x, config.screenOffset.y, -bounds.extents.z * factor - .001f);
         tabletScreen = screen.AddComponent<Image>(); tabletScreen.raycastTarget = false;
         if (local)
         {

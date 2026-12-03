@@ -25,7 +25,8 @@ public class ChatSystem : MonoBehaviour
 
     public void ConfigureCompact(GameObject root)
     {
-        compactGroup = root.GetComponent<CanvasGroup>() ?? root.AddComponent<CanvasGroup>();
+        compactGroup = root.GetComponent<CanvasGroup>();
+        if (compactGroup == null) compactGroup = root.AddComponent<CanvasGroup>();
         var rect = root.GetComponent<RectTransform>();
         rect.anchorMin = new Vector2(.025f,.075f); rect.anchorMax = new Vector2(.29f,.33f);
         rect.offsetMin = rect.offsetMax = Vector2.zero;

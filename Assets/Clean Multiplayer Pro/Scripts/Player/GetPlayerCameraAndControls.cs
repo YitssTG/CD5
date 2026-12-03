@@ -63,9 +63,7 @@ namespace AvocadoShark
                 StartCoroutine(EnableTpc());
                 IEnumerator EnableTpc()
                 {
-                    transform.position = FusionConnection.Instance.UseCustomLocation
-                        ? FusionConnection.Instance.CustomLocation
-                        : new Vector3(Random.Range(-7.6f, 14.2f), 0, Random.Range(-31.48f, -41.22f));
+                    // Fusion already placed this avatar at the shared safe spawn.
                     yield return null;
                     thirdPersonController.enabled = true;
                 }

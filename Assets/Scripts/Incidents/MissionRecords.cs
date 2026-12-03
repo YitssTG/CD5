@@ -55,12 +55,12 @@ public static class TicketRules
     public static bool IsCorrect(int diagnosis, int mask, int severity, int recommendation, int system) =>
         diagnosis == 0 && mask == 7 && severity == 2 && recommendation == 0 && system == 0;
     public static string Code(int incident, int version) => $"TK-{incident:000}-{version:000}";
-    public static string DiagnosisName(int i) => i == 0 ? "SQL Injection" : i == 1 ? "Fuerza bruta" : "Phishing";
+    public static string DiagnosisName(int i) => i == 0 ? "Formulario altera la búsqueda (SQL Injection)" : i == 1 ? "Actividad legítima (sin incidente)" : "Correo engañoso";
     public static string SeverityName(int i) => i == 0 ? "Baja" : i == 1 ? "Media" : "Alta";
-    public static string RecommendationName(int i) => i == 0 ? "Consultas parametrizadas" : i == 1 ? "Reiniciar servidor" : "Cambiar contrasena";
+    public static string RecommendationName(int i) => i == 0 ? "Separar datos de instrucciones" : i == 1 ? "Reiniciar servidor" : "Cambiar contraseña";
     public static string EvidenceNames(int mask)
     {
-        string[] labels = { "entrada concatenada", "consulta alterada", "acceso no autorizado", "correo no observado" };
+        string[] labels = { "formulario usado como orden", "busqueda modificada", "datos privados sin sesion", "correo sospechoso (no observado)" };
         var selected = new System.Collections.Generic.List<string>();
         for (int i = 0; i < labels.Length; i++) if ((mask & (1 << i)) != 0) selected.Add(labels[i]);
         return string.Join(", ", selected);

@@ -11,7 +11,9 @@ public enum MinigameKind
     None = 0,
     SimpleChoice = 1,
     RequestAnalysis = 2,
-    ServerRepair = 3
+    ServerRepair = 3,
+    Memory = 4,
+    BruteForce = 5
 }
 
 /// <summary>Una opcion/evidencia/mini-recurso seleccionable dentro de un minijuego.</summary>

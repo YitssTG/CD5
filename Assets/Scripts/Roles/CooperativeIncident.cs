@@ -4,7 +4,7 @@ using Fusion;
 using UnityEngine;
 
 // Single state authority for tutorial, mission, tickets, operations and journal.
-public class CooperativeIncident : NetworkBehaviour
+public partial class CooperativeIncident : NetworkBehaviour
 {
     public static CooperativeIncident Instance { get; private set; }
     [SerializeField] private IncidentDefinition definition;
@@ -98,6 +98,10 @@ public class CooperativeIncident : NetworkBehaviour
             Administrator = r.AdminPlayer; Investigator = r.PentesterPlayer;
             ResetSession();
         }
+        TickMemory();
+        TickBruteForce();
+        TickIpTracker();
+
         if (Operating)
         {
             RoleType role = RoleManager.Instance.GetRole(Operator);
@@ -113,6 +117,10 @@ public class CooperativeIncident : NetworkBehaviour
     private void ResetSession()
     {
         IncidentNumber++; Revision++; CurrentStep = 0; LastFeedbackStep = -1;
+        ResetMemory();
+        ResetBruteForce();
+        ResetIpTracker();
+
         Phase = MissionPhase.Tutorial; Stage = IncidentStage.Waiting;
         Score = Penalty = WrongAttempts = WrongOnStep = HintMask = HintsUsed = PentesterPoints = AdminPoints = 0;
         PentesterReady = AdminReady = ServerIdentified = Operating = false;
@@ -185,7 +193,12 @@ public class CooperativeIncident : NetworkBehaviour
     public void RPC_Submit(int incident, int revision, int step, int choice, int mask, RpcInfo info = default)
     {
         if (!TryGetStep(out var current) || step != CurrentStep || (!IsPhishing && (step == 2 || step == 3))) return;
+        // Memory and BruteForce are validated step-by-step; a generic answer cannot bypass them.
+        if (current.minigame != null && (current.minigame.kind == MinigameKind.Memory || current.minigame.kind == MinigameKind.BruteForce)) return;
         if (!Valid(info.Source, incident, revision, current.authorizedRole, true)) return;
+        // IP Tracker: contencion/recuperacion exigen acceso al servidor establecido por el Administrador para este paso.
+        if (IpIsGated(step) && IpAccessStep != step + 1) { RPC_Error(info.Source, "Primero localiza el servidor con IP Tracker."); return; }
+
         if (!IsPhishing && current.authorizedRole == RoleType.Pentester && !ServerIdentified) { RPC_Error(info.Source, "Introduce primero el ID del servidor en la tablet."); return; }
         if (!IsPhishing && step >= 4 && TicketState != TicketStatus.Accepted) return;
         if (!IncidentEngine.TryEvaluate(Steps, step, current.authorizedRole, choice, mask, out bool correct, out int delta, out var feedback))
@@ -203,6 +216,16 @@ public class CooperativeIncident : NetworkBehaviour
         LastFeedbackStep = CurrentStep; Feedback = feedback;
         if (correct)
         {
+            if (IsPhishing && CurrentStep == 1)
+            {
+                // Same ticket storage and event stream; retain the four-step phishing contract.
+                TicketCount++;
+                Ticket = new IncidentTicket {Version=TicketCount,Seconds=Elapsed,Author=actor,Diagnosis=2,EvidenceMask=15,Severity=2,Recommendation=2,System=1,Comment="Remitente, enlace falso, urgencia y credenciales."};
+                TicketHistory.Set((TicketCount-1)%TicketHistory.Length,Ticket);TicketState=TicketStatus.Submitted;TicketUnlockedVersion=Ticket.Version;
+                Record(MissionEventKind.TicketSent,actor,0,"Reporte de phishing enviado al Administrador.");
+                Record(MissionEventKind.TicketReceived,Administrator,0,"Ticket recibido: revisar correo y proteger cuentas.");
+            }
+            if (IsPhishing && CurrentStep == 2) TicketState=TicketStatus.Accepted;
             int reward = Mathf.Max(0, delta) + (WrongOnStep == 0 ? Mathf.Max(0, Scoring.accuracyBonus) : 0);
             Award(actor, reward);
             var kind = CurrentStep == 4 ? MissionEventKind.Contained : CurrentStep == 5 ? MissionEventKind.Repaired : CurrentStep == 6 ? MissionEventKind.Verified : MissionEventKind.Evidence;
@@ -239,7 +262,7 @@ public class CooperativeIncident : NetworkBehaviour
     [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
     public void RPC_Ticket(int incident, int revision, int diagnosis, int mask, int severity, int recommendation, int system, string comment, RpcInfo info = default)
     {
-        if (!Valid(info.Source, incident, revision, RoleType.Pentester) || CurrentStep != 2 || !TicketRules.IsValid(diagnosis, mask, severity, recommendation, system)) return;
+        if (IsPhishing || !Valid(info.Source, incident, revision, RoleType.Pentester) || CurrentStep != 2 || !TicketRules.IsValid(diagnosis, mask, severity, recommendation, system)) return;
         TicketCount++;
         Ticket = new IncidentTicket { Version = TicketCount, Seconds = Elapsed, Author = info.Source, Diagnosis = diagnosis, EvidenceMask = mask,
             Severity = severity, Recommendation = recommendation, System = system, Comment = TicketRules.NormalizeComment(comment) };
@@ -252,7 +275,7 @@ public class CooperativeIncident : NetworkBehaviour
     [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
     public void RPC_UnlockTicket(int incident, int revision, NetworkString<_32> code, RpcInfo info = default)
     {
-        if (!Valid(info.Source, incident, revision, RoleType.Admin, true) || CurrentStep != 3) return;
+        if (IsPhishing || !Valid(info.Source, incident, revision, RoleType.Admin, true) || CurrentStep != 3) return;
         if (!string.Equals(code.ToString().Trim(), TicketRules.Code(IncidentNumber, Ticket.Version), StringComparison.OrdinalIgnoreCase))
         { RPC_Error(info.Source, "Codigo no encontrado. Copia el codigo mostrado en la tablet."); return; }
         if (TicketUnlockedVersion == Ticket.Version) return;
@@ -262,7 +285,7 @@ public class CooperativeIncident : NetworkBehaviour
     [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
     public void RPC_ReviewTicket(int incident, int revision, bool accept, RpcInfo info = default)
     {
-        if (!Valid(info.Source, incident, revision, RoleType.Admin, true) || CurrentStep != 3 || TicketState != TicketStatus.Submitted || TicketUnlockedVersion != Ticket.Version) return;
+        if (IsPhishing || !Valid(info.Source, incident, revision, RoleType.Admin, true) || CurrentStep != 3 || TicketState != TicketStatus.Submitted || TicketUnlockedVersion != Ticket.Version) return;
         bool correct = TicketRules.IsCorrect(Ticket.Diagnosis, Ticket.EvidenceMask, Ticket.Severity, Ticket.Recommendation, Ticket.System);
         if (!correct)
         {
@@ -344,7 +367,8 @@ public class CooperativeIncident : NetworkBehaviour
         { var r = Records[i % Records.Length]; b.AppendLine($"{TimeSpan.FromSeconds(r.Seconds):mm\\:ss} | {r.Role} | {r.Detail} ({r.Points:+0;-0;0})"); }
         return b.ToString();
     }
-    public string Summary()
+    public string Summary() => IncidentReportText.Brief(this);
+    public string TechnicalSummary()
     {
         var tickets = new StringBuilder();
         if (TicketCount > TicketHistory.Length) tickets.AppendLine($"Versiones visibles: ultimas {TicketHistory.Length}; contador total conservado.");
@@ -353,13 +377,13 @@ public class CooperativeIncident : NetworkBehaviour
             var t = TicketHistory[i % TicketHistory.Length];
             tickets.AppendLine($"{TicketRules.Code(IncidentNumber, t.Version)} | {TicketRules.DiagnosisName(t.Diagnosis)} | gravedad {TicketRules.SeverityName(t.Severity)} | evidencias: {TicketRules.EvidenceNames(t.EvidenceMask)} | {TicketRules.RecommendationName(t.Recommendation)} | {t.Comment}");
         }
-        return $"{(Phase == MissionPhase.Complete ? "INCIDENTE RESUELTO" : "SESION INTERRUMPIDA")} - {(IsPhishing ? "PHISHING" : "SQL INJECTION")}\n" +
+        return $"{(Phase == MissionPhase.Complete ? "INCIDENTE RESUELTO" : Phase == MissionPhase.Interrupted ? "SESION INTERRUMPIDA" : "INCIDENTE EN CURSO")} - {(IsPhishing ? "PHISHING" : "SQL INJECTION")}\n" +
             (IsPhishing ? $"Progreso anterior SQL Injection: {SqlCampaignScore} puntos\n" : "") +
             $"Mision: {TimeSpan.FromSeconds(Elapsed):mm\\:ss} | Tutorial: {TimeSpan.FromSeconds(Phase == MissionPhase.Tutorial ? Mathf.Max(0, Now - TutorialStartedAt) : TutorialSeconds):mm\\:ss}\n" +
             $"Resultado: {NetScore} puntos = {Score} ganados - {Penalty} penalizacion\n" +
             $"Pentester: {PentesterPoints} | Administrador: {AdminPoints} (bonus de equipo separado)\n" +
             $"Tickets: {TicketCount} | Devueltos: {ReturnedTickets} | Errores: {WrongAttempts} | Pistas: {HintsUsed}\n\n" +
-            (Phase == MissionPhase.Complete ? (IsPhishing ? "El phishing utiliza mensajes enganosos para inducir acciones o robar credenciales. Verifica el remitente y el dominio mediante un canal conocido. Contener incluye revocar sesiones y restablecer el acceso; verifica tambien que el usuario legitimo pueda entrar. Todo el ejercicio es simulado." : definition.explanation) : "El equipo se interrumpio. No se acredita una resolucion.") + "\n\nVERSIONES DE TICKETS\n" + tickets;
+            (Phase == MissionPhase.Complete ? (IsPhishing ? "El phishing utiliza mensajes enganosos para inducir acciones o robar credenciales. Verifica el remitente y el dominio mediante un canal conocido. Contener incluye revocar sesiones y restablecer el acceso; verifica tambien que el usuario legitimo pueda entrar. Todo el ejercicio es simulado." : definition.explanation) : Phase == MissionPhase.Interrupted ? "El equipo se interrumpio. No se acredita una resolucion." : "La investigacion sigue en curso. Falta verificar la solucion.") + "\n\nVERSIONES DE TICKETS\n" + tickets;
     }
     [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
     private void RPC_Error(PlayerRef target, string message) { if (Runner.LocalPlayer == target) LocalError = message; }

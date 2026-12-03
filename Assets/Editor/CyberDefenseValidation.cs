@@ -22,7 +22,7 @@ public static class CyberDefenseValidation
         {
             var step=d.steps[i];if(step==null || step.stepId!=ids[i])throw new InvalidOperationException("Orden de pasos incompatible con el flujo de tickets.");
             if(step.hints!=null && step.hints.Length>30)throw new InvalidOperationException("Maximo 30 pistas por paso.");
-            if(step.HasMinigame && (step.minigame.options.Length>4 || step.minigame.options.Length==0))throw new InvalidOperationException("La UI admite 1 a 4 opciones por paso.");
+            if(step.HasMinigame && step.minigame.kind!=MinigameKind.Memory && step.minigame.kind!=MinigameKind.BruteForce && (step.minigame.options.Length>4 || step.minigame.options.Length==0))throw new InvalidOperationException("La UI admite 1 a 4 opciones por paso.");
         }
         var config=AssetDatabase.LoadAssetAtPath<MissionPresentationConfig>("Assets/Resources/MissionPresentation.asset");
         if(config==null || config.tabletPrefab==null || config.pentesterSkin==null || config.adminSkin==null || config.notification==null || config.click==null)

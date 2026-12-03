@@ -70,6 +70,15 @@ namespace AvocadoShark
 
         private bool initialRoomListPopulated = false;
         private List<SessionInfo> _sessionList = new List<SessionInfo>();
+        public IReadOnlyList<SessionInfo> AvailableSessions => _sessionList;
+        public int SessionListVersion { get; private set; }
+        public bool LobbyReady { get; private set; }
+        public bool HasSessionSnapshot { get; private set; }
+        public const string OperationsRegion = "us";
+        public string CurrentRoomCode => Runner != null && Runner.SessionInfo.IsValid ? Runner.SessionInfo.Name : "";
+        public static string RoomTitle(SessionInfo session) => session.Properties != null && session.Properties.TryGetValue("title", out var title) ? (string)title : session.Name;
+        public bool ConnectionBusy => _operationInProgress || _returningToMenu || IsInvoking(nameof(ContinueConnectToRunner));
+        public static string LastConnectionError { get; private set; }
         private List<RoomEntry> _roomEntryList = new List<RoomEntry>();
 
         [HideInInspector] public bool isConnected = false;
@@ -152,7 +161,7 @@ namespace AvocadoShark
         private void Update()
         {
             // Scene callbacks can run before Fusion finishes the entire scene queue.
-            if (_returningToMenu || hasEnteredGameScene || Runner == null || !Runner.IsRunning || Runner.IsSceneManagerBusy)
+            if (_operationInProgress || _returningToMenu || hasEnteredGameScene || Runner == null || !Runner.IsRunning || Runner.IsSceneManagerBusy)
                 return;
             if (!SceneManager.GetSceneByPath(GameScenePath).isLoaded ||
                 !SceneManager.GetSceneByPath(EnvironmentScenePath).isLoaded)
@@ -189,6 +198,7 @@ namespace AvocadoShark
             if (_returnToMenuTask != null) return _returnToMenuTask;
             _returningToMenu = true;
             _pendingError = error;
+            LastConnectionError = error;
             return _returnToMenuTask = CloseSessionAndLoadMenu();
         }
 
@@ -246,6 +256,8 @@ namespace AvocadoShark
         }
         public void RefreshRoomList()
         {
+            SessionListVersion++;
+            if (CyberDefense.UI.CyberFrontEnd.Instance != null) { ConnectToRunner(); return; }
             InitialRoomListSetup();
         }
         
@@ -335,14 +347,18 @@ namespace AvocadoShark
 
         public void OnSessionListUpdated(NetworkRunner runner, List<SessionInfo> sessionList)
         {
-            if (runner != Runner || _returningToMenu || roomListObject == null) return;
+            if (runner != Runner || _returningToMenu) return;
+            HasSessionSnapshot = true;
             if (initialRoomListPopulated == false)
             {
                 //StartCoroutine(AutoRefreshRoomList());
-                loadingScreenScript.FadeOutAndDisable();
+                if (loadingScreenScript != null && loadingScreenScript.isActiveAndEnabled)
+                    loadingScreenScript.FadeOutAndDisable();
+                initialRoomListPopulated = true;
             }
 
             _sessionList = sessionList;
+            SessionListVersion++;
             nRooms = sessionList.Count;
 
             nPPLOnline = 0;
@@ -351,7 +367,7 @@ namespace AvocadoShark
                 nPPLOnline += session.PlayerCount;
             }
 
-            RefreshRoomList();
+            if (CyberDefense.UI.CyberFrontEnd.Instance == null) InitialRoomListSetup();
         }
 
         private void InitialRoomListSetup()
@@ -406,6 +422,13 @@ namespace AvocadoShark
         public void ConnectToRunner()
         {
             if (_operationInProgress || _returningToMenu || Runner != null || IsInvoking(nameof(ContinueConnectToRunner))) return;
+            if (CyberDefense.UI.CyberFrontEnd.Instance != null)
+            {
+                // One shared operations region prevents hidden best-region splits between teammates.
+                PhotonAppSettings.Global.AppSettings.FixedRegion = OperationsRegion;
+                ContinueConnectToRunner();
+                return;
+            }
             loadingScreenScript.gameObject.SetActive(true);
             Invoke(nameof(ContinueConnectToRunner), loadingScreenScript.lerpSpeed);
         }
@@ -420,6 +443,7 @@ namespace AvocadoShark
             {
                 SetUpComponents();
                 var result = await Runner.JoinSessionLobby(SessionLobby.Shared);
+                LobbyReady = result.Ok;
                 if (!result.Ok && !_returningToMenu) ReturnToMenu(result.ShutdownReason.ToString());
             }
             catch (Exception exception)
@@ -454,11 +478,25 @@ namespace AvocadoShark
             StartSession(sessionName, maxPlayers, password);
         }
 
-        private async void StartSession(string sessionName, int? maxPlayers, string password)
+        public void CreateOperation(string title, string password)
+        {
+            string code = "CD-" + Guid.NewGuid().ToString("N").Substring(0, 8).ToUpperInvariant();
+            StartSession(code, 2, password, title.Trim());
+        }
+
+        public static string NormalizeRoomCode(string code)
+        {
+            string value = (code ?? "").Trim().Replace(" ", "").Replace("-", "").ToUpperInvariant();
+            if (value.StartsWith("CD") && value.Length == 10) value = value.Substring(2);
+            return value.Length == 8 && System.Text.RegularExpressions.Regex.IsMatch(value, "^[0-9A-F]{8}$") ? "CD-" + value : null;
+        }
+
+        private async void StartSession(string sessionName, int? maxPlayers, string password, string title = null)
         {
             if (_operationInProgress || _returningToMenu || (Runner != null && Runner.IsRunning)) return;
             MissionTransition.Show("Conectando al equipo y cargando escenario...");
             _operationInProgress = true;
+            LobbyReady = false;
             try
             {
                 int gameIndex = SceneUtility.GetBuildIndexByScenePath(GameScenePath);
@@ -477,11 +515,17 @@ namespace AvocadoShark
                     SceneManager = Runner.GetComponent<INetworkSceneManager>(),
                     ObjectProvider = Runner.GetComponent<INetworkObjectProvider>(),
                     PlayerCount = maxPlayers,
+                    EnableClientSessionCreation = maxPlayers.HasValue,
+                    IsVisible = true,
+                    IsOpen = true,
                     SessionProperties = maxPlayers.HasValue
-                        ? new Dictionary<string, SessionProperty> { { "password", password ?? string.Empty } }
+                        ? new Dictionary<string, SessionProperty> { { "password", password ?? string.Empty }, { "title", title ?? sessionName } }
                         : null
                 });
-                if (!result.Ok && !_returningToMenu) ReturnToMenu(result.ShutdownReason.ToString());
+                if (!result.Ok && !_returningToMenu) ReturnToMenu("No se pudo entrar a la sala. Comprueba el código y que siga abierta. (" + result.ShutdownReason + ")");
+                else if (result.Ok && !maxPlayers.HasValue && Runner.SessionInfo.Properties.TryGetValue("password", out var requiredPassword) &&
+                    !string.IsNullOrEmpty((string)requiredPassword) && (string)requiredPassword != (password ?? ""))
+                    ReturnToMenu("La clave de la sala no coincide.");
             }
             catch (Exception exception)
             {
@@ -491,15 +535,31 @@ namespace AvocadoShark
             finally { _operationInProgress = false; }
         }
 
+        public Vector3 GetPlayerSpawnPosition(NetworkRunner runner)
+        {
+            // Two clear positions in the interior aisle of Environment 1.
+            // The old random rectangle extended beyond the room's east/south walls.
+            int spawnSlot = runner.LocalPlayer.RawEncoded & 1;
+            var location = new Vector3(spawnSlot == 0 ? -1f : 1f, .08f, -35f);
+            foreach (var peer in runner.ActivePlayers)
+            {
+                if (peer == runner.LocalPlayer) continue;
+                var existing = runner.GetPlayerObject(peer);
+                if (existing != null && Vector3.Distance(existing.transform.position, location) < 1.5f)
+                {
+                    location.x = -location.x;
+                    break;
+                }
+            }
+            if (UseCustomLocation) location = CustomLocation;
+            return location;
+        }
+
         private void SpawnPlayerCharacter(NetworkRunner runner)
         {
-            if (runner.GetPlayerObject(runner.LocalPlayer) != null)
-                return;
+            if (runner.GetPlayerObject(runner.LocalPlayer) != null) return;
             var playerPrefab = characterScriptableObject.GetSelectedCharacter().character;
-            var location = !UseCustomLocation
-                ? new Vector3(UnityEngine.Random.Range(-7.6f, 14.2f), 0,
-                    UnityEngine.Random.Range(-31.48f, -41.22f))
-                : CustomLocation;
+            var location = GetPlayerSpawnPosition(runner);
             var playerObject = runner.Spawn(playerPrefab,location);
             runner.SetPlayerObject(runner.LocalPlayer, playerObject.Object);
             Debug.Log($"[LocalControl] registered local={runner.LocalPlayer} avatar={playerObject.Object.Id} owner={playerObject.Object.StateAuthority}");
@@ -594,7 +654,19 @@ namespace AvocadoShark
         public void OnShutdown(NetworkRunner runner, ShutdownReason shutdownReason)
         {
             if (!_quitting && !_returningToMenu && runner == Runner)
-                ReturnToMenu(shutdownReason == ShutdownReason.Ok ? null : shutdownReason.ToString());
+                ReturnToMenu(SessionError(shutdownReason));
+        }
+
+        private static string SessionError(ShutdownReason reason)
+        {
+            switch(reason)
+            {
+                case ShutdownReason.Ok: return null;
+                case ShutdownReason.GameNotFound: return "No existe una sala con ese código. Comprueba el código con tu compañero.";
+                case ShutdownReason.GameIsFull: return "La sala ya tiene dos jugadores.";
+                case ShutdownReason.GameClosed: return "La sala está cerrada. Pide a tu compañero que cree una nueva.";
+                default: return "No se pudo conectar. Comprueba tu Internet y vuelve a intentarlo. ("+reason+")";
+            }
         }
 
         public void OnUserSimulationMessage(NetworkRunner runner, SimulationMessagePtr message)

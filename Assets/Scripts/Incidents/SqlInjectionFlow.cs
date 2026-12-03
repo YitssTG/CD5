@@ -11,9 +11,12 @@ public static class SqlInjectionFlow
             Make("phish_contain", IncidentStage.Reported, RoleType.Admin, "Contiene el riesgo para los usuarios", "Se sospecha que un usuario introdujo credenciales. Elige una respuesta proporcionada.", 15),
             Make("phish_verify", IncidentStage.Verification, RoleType.Pentester, "Verifica la respuesta", "Comprueba que las sesiones sospechosas fueron revocadas y que el acceso legitimo funciona con credenciales restablecidas.", 15)
         };
-        steps[0].minigame = new MinigameDefinition { kind=MinigameKind.RequestAnalysis, prompt="Marca las tres senales observadas", options=new[] {
-            Option("sender","Remitente con dominio diferente",true), Option("urgency","Solicitud urgente de acceso",true),
-            Option("link","Enlace con dominio no institucional",true), Option("hardware","Fallo fisico del servidor",false) } };
+        steps[0].minigame = new MinigameDefinition { kind=MinigameKind.RequestAnalysis,
+            prompt="Inspecciona el correo y marca las cuatro señales de engaño.",options=new[]{
+                Option("sender","Remitente ajeno al dominio oficial",true),Option("link","Enlace a un dominio falso",true),
+                Option("urgent","Amenaza de cierre urgente",true),Option("secrets","Solicitud de contraseña y código",true),
+                Option("greeting","Saludo del mensaje",false)} };
+        steps[0].objective = "Inspecciona las señales del correo sospechoso";
         steps[1].minigame = new MinigameDefinition { kind=MinigameKind.SimpleChoice, prompt="Selecciona el reporte basado en evidencias", options=new[] {
             Option("correct","Posible phishing: verificar por canal oficial",true), Option("wrong","Es un fallo fisico confirmado",false) } };
         steps[2].minigame = new MinigameDefinition { kind=MinigameKind.SimpleChoice, prompt="Elige la respuesta inicial", options=new[] {
@@ -25,6 +28,9 @@ public static class SqlInjectionFlow
         steps[2].hints=new[]{"Protege las cuentas y usa un canal de comunicacion verificado."};
         steps[3].hints=new[]{"Comprueba tanto la seguridad como el acceso legitimo."};
         foreach(var step in steps) { step.penaltyPoints=10; step.failureFeedback="La respuesta no corresponde a la evidencia. Consulta la pista y vuelve a intentarlo."; }
+        steps[0].penaltyDelay = 2;
+        steps[0].failureFeedback = "Revisa remitente, dominio, urgencia y solicitud de credenciales.";
+        steps[0].successFeedback = "Correo inspeccionado: cuatro señales de phishing confirmadas.";
         steps[3].completesIncident=true;
         return steps;
     }
@@ -39,17 +45,12 @@ public static class SqlInjectionFlow
             Make("repair", IncidentStage.Contained, RoleType.Admin, "Ordena la reparacion del servicio", "El servicio esta aislado. Ordena las tareas para separar instrucciones y datos antes de desplegar la correccion.", 20),
             Make("verify", IncidentStage.Verification, RoleType.Pentester, "Verifica la reparacion antes de restaurar", "Pruebas simuladas: la entrada sospechosa se trata como texto y no altera SQL; el acceso legitimo sigue funcionando. Evalua ambos resultados.", 10)
         };
+        steps[0].minigame = new MinigameDefinition { kind = MinigameKind.BruteForce, prompt = "Completa el acceso Brute Force vertical para iniciar el analisis" };
         steps[1].minigame = new MinigameDefinition { kind = MinigameKind.RequestAnalysis, prompt = "Marca todas las evidencias relevantes", options = new[] {
             Option("concat", "Entrada concatenada en SQL", true), Option("logic", "Cambio de la condicion de consulta", true),
             Option("access", "Acceso sin sesion valida", true), Option("email", "Correo de phishing no observado", false) } };
         steps[4].minigame = new MinigameDefinition { kind = MinigameKind.SimpleChoice, options = new[] { Option("portal", "Portal de matriculas", true), Option("mail", "Servicio de correo", false) } };
-        steps[5].minigame = new MinigameDefinition { kind = MinigameKind.ServerRepair, prompt = "Selecciona en orden (clic de nuevo para retirar)", requiredOrder = new[] {0,1,2}, options = new[] {
-            Option("params", "1. Sustituir concatenacion por parametros", true), Option("test", "2. Probar entrada y acceso legitimo", true),
-            Option("deploy", "3. Desplegar correccion en servicio aislado", true), Option("restart", "Reiniciar sin corregir la consulta", false) } };
-        // Do not reveal the sequence numbers in presentation; the rules retain the order.
-        steps[5].minigame.options[0].label = "Sustituir concatenacion por parametros";
-        steps[5].minigame.options[1].label = "Probar entrada y acceso legitimo";
-        steps[5].minigame.options[2].label = "Desplegar correccion en servicio aislado";
+        steps[5].minigame = new MinigameDefinition { kind = MinigameKind.Memory, prompt = "Completa Simon Dice para verificar la integridad del servidor" };
         steps[6].minigame = new MinigameDefinition { kind = MinigameKind.SimpleChoice, options = new[] {
             Option("both", "Ambas pruebas cumplen: restaurar servicio", true), Option("one", "Basta con que el servidor encienda", false) } };
         steps[6].completesIncident = true;

@@ -11,19 +11,19 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 460d65adfcb91b347a00c9c0ac0f77a8, type: 3}
   m_Name: AdminSkin
-  m_EditorClassIdentifier:
-  panelBackground: {r: 0.015, g: 0.03, b: 0.045, a: 0.98}
-  titleColor: {r: 0.25, g: 0.8, b: 1, a: 1}
-  bodyColor: {r: 0.9, g: 0.96, b: 0.98, a: 1}
+  m_EditorClassIdentifier: 
+  panelBackground: {r: 0.043137256, g: 0.078431375, b: 0.1254902, a: 1}
+  titleColor: {r: 0.28235295, g: 0.8509804, b: 0.9098039, a: 1}
+  bodyColor: {r: 0.89411765, g: 0.92941177, b: 0.9607843, a: 1}
   hintColor: {r: 0.25, g: 0.8, b: 1, a: 1}
-  buttonPrimary: {r: 0.05, g: 0.18, b: 0.35, a: 1}
+  buttonPrimary: {r: 0.078431375, g: 0.14117648, b: 0.20784314, a: 1}
   buttonSecondary: {r: 0.2, g: 0.16, b: 0.06, a: 1}
   buttonChoice: {r: 0.05, g: 0.13, b: 0.17, a: 1}
   buttonChoiceSelected: {r: 0.12, g: 0.42, b: 0.4, a: 1}
   buttonHint: {r: 0.25, g: 0.2, b: 0.06, a: 1}
   buttonLabelColor: {r: 1, g: 1, b: 1, a: 1}
-  successColor: {r: 0.3, g: 1, b: 0.55, a: 1}
-  errorColor: {r: 1, g: 0.65, b: 0.35, a: 1}
+  successColor: {r: 0.6431373, g: 0.93333334, b: 0.45882353, a: 1}
+  errorColor: {r: 1, g: 0.5058824, b: 0.52156866, a: 1}
   font: {fileID: 0}
   titleSize: 28
   bodySize: 22

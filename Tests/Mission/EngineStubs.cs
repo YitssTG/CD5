@@ -31,7 +31,7 @@ namespace Fusion {
     }
     public struct RpcInfo { public PlayerRef Source; }
     public class NetworkObject { public bool IsValid = true; public PlayerRef StateAuthority; public UnityEngine.Transform transform=new UnityEngine.Transform(); }
-    public class NetworkRunner { public double SimulationTime=1; public PlayerRef LocalPlayer; public List<PlayerRef> ActivePlayers=new List<PlayerRef>(); public Dictionary<PlayerRef,NetworkObject> Avatars=new Dictionary<PlayerRef,NetworkObject>(); public NetworkObject GetPlayerObject(PlayerRef p)=>Avatars.TryGetValue(p,out var a)?a:null; }
+    public class NetworkRunner { public double SimulationTime=1; public float DeltaTime=0.02f; public PlayerRef LocalPlayer; public List<PlayerRef> ActivePlayers=new List<PlayerRef>(); public Dictionary<PlayerRef,NetworkObject> Avatars=new Dictionary<PlayerRef,NetworkObject>(); public NetworkObject GetPlayerObject(PlayerRef p)=>Avatars.TryGetValue(p,out var a)?a:null; }
     public class NetworkBehaviour : UnityEngine.Object {
         public NetworkRunner Runner; public NetworkObject Object = new NetworkObject(); public bool HasStateAuthority = true;
         public virtual void Render() {} public virtual void Spawned() {} public virtual void Despawned(NetworkRunner r, bool s) {} public virtual void FixedUpdateNetwork() {}
@@ -56,7 +56,8 @@ namespace UnityEngine {
  public class TooltipAttribute:Attribute{public TooltipAttribute(string a){}}
  public class Transform{public Vector3 position;}
  public struct Vector3{public float x,y,z; public static float Distance(Vector3 a,Vector3 b)=>(float)Math.Sqrt((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y)+(a.z-b.z)*(a.z-b.z));}
- public static class Mathf{public static int Max(int a,int b)=>Math.Max(a,b);public static float Max(float a,float b)=>Math.Max(a,b);public static int Min(int a,int b)=>Math.Min(a,b);public static float Clamp01(float v)=>Math.Clamp(v,0,1);}
+ public static class Mathf{public static int Max(int a,int b)=>Math.Max(a,b);public static float Max(float a,float b)=>Math.Max(a,b);public static int Min(int a,int b)=>Math.Min(a,b);public static float Clamp01(float v)=>Math.Clamp(v,0,1);public static int Clamp(int v,int a,int b)=>Math.Clamp(v,a,b);public static float Clamp(float v,float a,float b)=>Math.Clamp(v,a,b);public static int FloorToInt(float v)=>(int)Math.Floor(v);public static int CeilToInt(float v)=>(int)Math.Ceiling(v);}
+ public static class Random{public static int Range(int min,int max)=>min;}
  public static class Debug{public static void Log(object o){}}
 }
 namespace Fusion {

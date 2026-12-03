@@ -37,5 +37,10 @@ public class IncidentDefinition : ScriptableObject
     public IncidentStep[] steps = Array.Empty<IncidentStep>();
     public ScoringConfig scoring = new ScoringConfig();
 
+    [Header("IP Tracker (herramienta administrativa)")]
+    [Tooltip("El Administrador debe localizar la IP ficticia del servidor antes de contener o recuperar. No resuelve el incidente.")]
+    public IpTrackerSettings ipTracker = new IpTrackerSettings();
+
+
     public bool HasSteps => steps != null && steps.Length > 0;
 }
