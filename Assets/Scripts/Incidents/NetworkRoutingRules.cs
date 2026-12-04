@@ -1,9 +1,9 @@
 using System;
 
-// Five deterministic routing phases. Only the authority holds the hidden mapping.
+// Three deterministic routing phases. Only the authority holds the hidden mapping.
 public static class NetworkRoutingRules
 {
-    public const int PhaseCount = 5;
+    public const int PhaseCount = 3;
     public const int NodeCount = 4; // legacy 4x4 entry point
     public const int MaxSourceCount = 7;
     public const int MaxDestinationCount = 9;
@@ -12,8 +12,8 @@ public static class NetworkRoutingRules
     public const int UnlockedSlot = 15;
     private const int SlotBits = 4;
 
-    private static readonly int[] SourcesByPhase = { 3, 4, 5, 6, 7 };
-    private static readonly int[] DestinationsByPhase = { 5, 6, 7, 8, 9 };
+    private static readonly int[] SourcesByPhase = { 3, 4, 5 };
+    private static readonly int[] DestinationsByPhase = { 5, 6, 7 };
 
     private static readonly string[] SourceLabels =
     {

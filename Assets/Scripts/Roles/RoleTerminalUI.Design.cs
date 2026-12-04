@@ -5,98 +5,196 @@ using CyberDefense.UI;
 public partial class RoleTerminalUI
 {
     GameObject dashboard,ticketMeta;MinigameArtCatalog tabletArt;TMP_Text[] cardTitles=new TMP_Text[4],cardValues=new TMP_Text[4];Image[] cardIcons=new Image[4],operationSteps;TMP_Text deviceStatus,metadata,foot;float tabChangedAt;
+    private readonly RectTransform[] dashboardCards = new RectTransform[4];
+    private GameObject tutorialControls, ticketBadge;
+    private TMP_Text tutorialRole;
+    private int seenTicketVersion;
+    private int seenTicketIncident = -1;
+
     private void BuildDesign()
     {
-        tabletArt=MinigameArtCatalog.Load();
         panel.AddComponent<RectMask2D>();
-        if(tabletArt!=null&&tabletArt.panelTechA!=null)
-            MinigameUiFx.ApplySprite(panel,tabletArt.panelTechA,Color.white,true);
-        else {panel.GetComponent<Image>().sprite=Resources.Load<Sprite>("ReferenceUI/fill");panel.GetComponent<Image>().color=tabletArt!=null&&tabletArt.panelTechA!=null?Color.white:FieldUI.Bg;}
-        FieldUI.Icon(panel.transform,"safe",.025f,.94f,.065f,.995f);
-        title.rectTransform.anchorMin=new Vector2(.08f,.94f);title.rectTransform.anchorMax=new Vector2(.72f,.995f);FieldUI.FitText(title,25,20);title.alignment=TextAlignmentOptions.Center;
-        deviceStatus=FieldUI.Text(panel.transform,"Device state","",17,.73f,.945f,.92f,.99f,FieldUI.Red,true);deviceStatus.alignment=TextAlignmentOptions.Center;
-        string[] icons={"server","ticket","history","help"};for(int i=0;i<tabs.Length;i++){FieldUI.Icon(tabs[i].transform,icons[i],.035f,.15f,.16f,.85f);var label=tabs[i].GetComponentInChildren<TMP_Text>();label.rectTransform.anchorMin=new Vector2(.18f,0);label.rectTransform.anchorMax=Vector2.one;}
-        dashboard=FieldUI.Panel(panel.transform,"Visual dashboard",.04f,.32f,.96f,.83f,FieldUI.Bg);dashboard.GetComponent<Image>().raycastTarget=false;if(tabletArt!=null&&tabletArt.panelTechB!=null)MinigameUiFx.ApplySprite(dashboard,tabletArt.panelTechB,Color.white,true);
-        string[] cardNames={"Situation","Objective","Team","Evidence"};for(int i=0;i<4;i++){
-            float x=i%2*.51f,y=i<2?.52f:0;var card=FieldUI.Panel(dashboard.transform,cardNames[i],x,y,x+.49f,y+.48f);if(tabletArt!=null&&tabletArt.cardSlate!=null)MinigameUiFx.ApplySprite(card,tabletArt.cardSlate,Color.white,true);
-            cardIcons[i]=FieldUI.Icon(card.transform,icons[i],.035f,.74f,.13f,.95f);
-            cardTitles[i]=FieldUI.Text(card.transform,"Heading","",23,.17f,.73f,.96f,.95f,FieldUI.Cyan);cardTitles[i].alignment=TextAlignmentOptions.Center;
-            cardValues[i]=FieldUI.Text(card.transform,"Value","",24,.04f,.05f,.96f,.70f,FieldUI.White);cardValues[i].alignment=TextAlignmentOptions.TopLeft;
-        }
-        ticketMeta=FieldUI.Panel(panel.transform,"Ticket metadata",.04f,.73f,.96f,.83f);if(tabletArt!=null&&tabletArt.cardCyan!=null)MinigameUiFx.ApplySprite(ticketMeta,tabletArt.cardCyan,Color.white,true);metadata=FieldUI.Text(ticketMeta.transform,"Metadata","",20,.02f,.05f,.98f,.95f,FieldUI.White,true);
-        operationSteps=new Image[7];for(int i=0;i<7;i++)operationSteps[i]=FieldUI.Panel(panel.transform,"Operation step "+i,.04f+i*.132f,.252f,.165f+i*.132f,.26f,FieldUI.PanelColor).GetComponent<Image>();
-        // Keep the shortcuts on a single line with a bounded font size.
-        foot=FieldUI.Text(panel.transform,"Device footer","TAB Guardar · F1 Cursor · F2 Chat · F3 Equipo",34,.04f,.005f,.96f,.068f,FieldUI.White,true);
-        FieldUI.FitText(foot,30,24);
-        foot.textWrappingMode=TextWrappingModes.NoWrap;
-        foot.overflowMode=TextOverflowModes.Ellipsis;
-        foot.alignment=TextAlignmentOptions.Center;
-        if(tabletArt!=null&&tabletArt.panelTechB!=null)
+        MinimalTechUI.Solid(panel.GetComponent<Image>(), MinimalTechUI.Background, false);
+        MinimalTechUI.Bounds(title.rectTransform, .04f, .94f, .68f, .995f);
+        FieldUI.FitText(title, 27, 23);
+        title.alignment = TextAlignmentOptions.Center;
+        deviceStatus = FieldUI.Text(panel.transform, "Device state", "", 18, .71f, .94f, .90f, .995f);
+        deviceStatus.alignment = TextAlignmentOptions.Center;
+        string[] icons = { "server", "ticket", "history", "help" };
+        for (int i = 0; i < tabs.Length; i++)
         {
-            MinigameUiFx.ApplySprite(form,tabletArt.panelTechB,Color.white,true);
-            MinigameUiFx.ApplySprite(bodyViewport,tabletArt.panelTechB,Color.white,true);
-            bodyViewport.GetComponent<Image>().raycastTarget=true;
+            FieldUI.Icon(tabs[i].transform, icons[i], .06f, .24f, .14f, .76f);
+            var label = tabs[i].GetComponentInChildren<TMP_Text>();
+            MinimalTechUI.Bounds(label.rectTransform, .16f, 0, .94f, 1);
         }
-        if(tabletArt!=null&&tabletArt.cardSlate!=null)
+        ticketBadge = FieldUI.Panel(tabs[1].transform, "New ticket", .89f, .65f, .94f, .84f, MinimalTechUI.Warning);
+        ticketBadge.GetComponent<Image>().raycastTarget = false;
+        ticketBadge.SetActive(false);
+        dashboard = FieldUI.Panel(panel.transform, "Visual dashboard", .04f, .32f, .96f, .83f, MinimalTechUI.Background);
+        dashboard.GetComponent<Image>().raycastTarget = false;
+        string[] names = { "Situation", "Objective", "Team", "Evidence" };
+        for (int i = 0; i < 4; i++)
         {
-            MinigameUiFx.ApplySprite(identifier.gameObject,tabletArt.cardSlate,Color.white,true);
-            MinigameUiFx.ApplySprite(comment.gameObject,tabletArt.cardSlate,Color.white,true);
+            var card = FieldUI.Panel(dashboard.transform, names[i], 0, 0, 1, 1);
+            MinimalTechUI.Solid(card.GetComponent<Image>(), MinimalTechUI.Surface);
+            card.GetComponent<Image>().raycastTarget = false;
+            dashboardCards[i] = (RectTransform)card.transform;
+            cardIcons[i] = FieldUI.Icon(card.transform, icons[i], .025f, .73f, .075f, .93f);
+            cardTitles[i] = FieldUI.Text(card.transform, "Heading", "", 18, .09f, .73f, .95f, .94f);
+            cardTitles[i].alignment = TextAlignmentOptions.Center;
+            cardValues[i] = FieldUI.Text(card.transform, "Value", "", 26, .035f, .08f, .965f, .68f);
+            cardValues[i].alignment = TextAlignmentOptions.MidlineLeft;
         }
-        foreach(var b in panel.GetComponentsInChildren<Button>(true))if(!b.transform.IsChildOf(sqlView.transform)&&!b.transform.IsChildOf(mailView.transform)&&!b.transform.IsChildOf(memoryView.transform)&&(bruteView==null||!b.transform.IsChildOf(bruteView.transform))&&(ipRoot==null||!b.transform.IsChildOf(ipRoot.transform))&&(traceRoot==null||!b.transform.IsChildOf(traceRoot.transform))&&(routingRoot==null||!b.transform.IsChildOf(routingRoot.transform))&&(circuitRoot==null||!b.transform.IsChildOf(circuitRoot.transform)))FieldUI.Style(b,b==primary);
+        LayoutDashboard();
+        ticketMeta = FieldUI.Panel(panel.transform, "Ticket metadata", .04f, .75f, .96f, .83f);
+        MinimalTechUI.Solid(ticketMeta.GetComponent<Image>(), MinimalTechUI.Surface);
+        metadata = FieldUI.Text(ticketMeta.transform, "Ticket code", "", 28, .025f, .08f, .975f, .92f, MinimalTechUI.Accent, true);
+        metadata.alignment = TextAlignmentOptions.Center;
+        operationSteps = new Image[7];
+        for (int i = 0; i < 7; i++)
+            operationSteps[i] = FieldUI.Panel(panel.transform, "Operation step " + i,
+                .04f + i * .132f, .252f, .165f + i * .132f, .258f).GetComponent<Image>();
+        foot = FieldUI.Text(panel.transform, "Device footer", "TAB  Guardar     F1  Cursor     F2  Chat     F3  Equipo",
+            19, .04f, .005f, .96f, .065f, MinimalTechUI.Secondary);
+        foot.alignment = TextAlignmentOptions.Center;
+        foot.textWrappingMode = TextWrappingModes.NoWrap;
+        MinimalTechUI.Solid(form.GetComponent<Image>(), MinimalTechUI.Surface);
+        MinimalTechUI.Solid(bodyViewport.GetComponent<Image>(), MinimalTechUI.Surface);
+        MinimalTechUI.Solid(identifier.GetComponent<Image>(), MinimalTechUI.Surface);
+        MinimalTechUI.Solid(comment.GetComponent<Image>(), MinimalTechUI.Background);
+        BuildControlReference();
+        MinimalTechUI.Apply(panel.transform, true);
+        Transform[] games = { memoryView.transform, bruteView.transform, sqlView.transform, mailView.transform,
+            ipRoot.transform, traceRoot.transform, routingRoot.transform, circuitRoot.transform };
+        foreach (var button in panel.GetComponentsInChildren<Button>(true))
+            if (!System.Array.Exists(games, game => button.transform.IsChildOf(game)))
+                MinimalTechUI.Button(button, button == primary);
+        foreach (var text in panel.GetComponentsInChildren<TMP_Text>(true))
+            if (!System.Array.Exists(games, game => text.transform.IsChildOf(game)))
+                text.color = MinimalTechUI.Text;
+        metadata.font = Resources.Load<TMP_FontAsset>("FieldTerminalMono") ?? MinimalTechUI.Font;
+        title.color = MinimalTechUI.Accent;
+        foot.color = MinimalTechUI.Secondary;
+        MinimalTechUI.Button(primary, true);
+        body.font = MinimalTechUI.Font;
+        body.fontSize = 24;
+        body.color = MinimalTechUI.Text;
+        error.color = MinimalTechUI.Error;
+        progress.color = MinimalTechUI.Accent;
     }
+
+    private void LayoutDashboard()
+    {
+        MinimalTechUI.Bounds(dashboardCards[0], 0, .80f, 1, 1);
+        MinimalTechUI.Bounds(dashboardCards[1], 0, .26f, .64f, .76f);
+        MinimalTechUI.Bounds(dashboardCards[2], .67f, .26f, 1, .76f);
+        MinimalTechUI.Bounds(dashboardCards[3], 0, 0, 1, .22f);
+        foreach (int i in new[] { 0, 3 })
+        {
+            MinimalTechUI.Bounds(cardTitles[i].rectTransform, .08f, .08f, .32f, .92f);
+            MinimalTechUI.Bounds(cardValues[i].rectTransform, .34f, .08f, .97f, .92f);
+            MinimalTechUI.Bounds(cardIcons[i].rectTransform, .025f, .25f, .06f, .75f);
+        }
+    }
+
+    private void BuildControlReference()
+    {
+        tutorialControls = FieldUI.Panel(panel.transform, "Control reference", .04f, .32f, .96f, .83f, MinimalTechUI.Background);
+        string[] keys = { "W A S D", "RATÓN", "E", "TAB / F1", "F2 / F3", "ESC" };
+        string[] descriptions = { "Moverte", "Mirar", "Interactuar al apuntar", "Tablet / Cursor", "Chat / Equipo", "Guardar y volver" };
+        for (int i = 0; i < keys.Length; i++)
+        {
+            float top = .98f - i * .135f;
+            var row = FieldUI.Panel(tutorialControls.transform, "Control " + i, 0, top - .115f, 1, top);
+            MinimalTechUI.Solid(row.GetComponent<Image>(), MinimalTechUI.Surface, false);
+            FieldUI.Text(row.transform, "Keycap", keys[i], 22, .025f, .10f, .28f, .90f, MinimalTechUI.Accent, true).alignment = TextAlignmentOptions.Center;
+            FieldUI.Text(row.transform, "Control label", descriptions[i], 23, .32f, .10f, .97f, .90f).alignment = TextAlignmentOptions.MidlineLeft;
+        }
+        tutorialRole = FieldUI.Text(tutorialControls.transform, "Role reference", "", 22, .025f, .01f, .975f, .15f);
+        tutorialControls.SetActive(false);
+    }
+
     void ApplyDesign(CooperativeIncident m,bool sqlVisible,bool mailVisible,bool ipVisible,bool traceVisible,bool routingVisible)
     {
         bool hidePanels=ipVisible||routingVisible;
+        if (sqlVisible || mailVisible || ipVisible || traceVisible || routingVisible)
+            detailsButton.gameObject.SetActive(false);
         foot.gameObject.SetActive(!sqlVisible&&!mailVisible&&!hidePanels&&!traceVisible);
-        bool done=m.Phase==MissionPhase.Complete;deviceStatus.text=FieldUI.State(m);deviceStatus.color=done?FieldUI.Green:FieldUI.Red;
-        title.text="CYBERDEFENSE / "+(MyRole==RoleType.Admin?"ADMIN":"PENTESTER")+" / "+m.Definition.serverId;
-        panel.GetComponent<Image>().color=tabletArt!=null&&tabletArt.panelTechA!=null?Color.white:FieldUI.Bg;
-        for(int i=0;i<tabs.Length;i++){var c=tabs[i].colors;c.normalColor=tabletArt!=null&&tabletArt.cardSlate!=null?(i==page?new Color(.68f,1f,.82f,1f):Color.white):(i==page?FieldUI.Green:FieldUI.PanelColor);tabs[i].colors=c;tabs[i].GetComponentInChildren<TMP_Text>().color=FieldUI.White;foreach(var icon in tabs[i].GetComponentsInChildren<Image>())if(icon!=tabs[i].image)icon.color=i==page?FieldUI.Bg:FieldUI.Cyan;}
-        for(int i=0;i<operationSteps.Length;i++){operationSteps[i].gameObject.SetActive(!hidePanels&&!traceVisible&&i<m.StepCount&&!sqlVisible&&!mailVisible);operationSteps[i].color=i<m.CurrentStep?FieldUI.Green:i==m.CurrentStep?FieldUI.Cyan:FieldUI.PanelColor;}
-        bool visual=!hidePanels&&!traceVisible&&!sqlVisible&&!mailVisible&&!showForm&&!showReport&&(page==0||page==3||page==1);
-        dashboard.SetActive(visual);ticketMeta.SetActive(!hidePanels&&page==1&&showReport&&!showDetails);
-        if(showReport&&!hidePanels){var rr=(RectTransform)reportView.transform;rr.anchorMin=new Vector2(.04f,.34f);rr.anchorMax=new Vector2(.96f,page==1?.71f:.83f);}
-        if(page==1&&showReport&&!hidePanels){var t=m.Ticket;metadata.text=TicketRules.Code(m.IncidentNumber,t.Version)+" / "+m.Definition.serverId+" / "+FieldUI.State(m)+"\nPrioridad: "+TicketRules.SeverityName(t.Severity)+" · Responsables: Pentester / Administrador";}
-        if(!visual)return;bodyViewport.SetActive(false);
-        bool optionsShown=false;foreach(var b in options)optionsShown|=b.gameObject.activeSelf;
-        var rect=(RectTransform)dashboard.transform;rect.anchorMax=new Vector2(optionsShown?.62f:.96f,.83f);
-        for(int i=0;i<4;i++){cardValues[i].fontSizeMax=optionsShown?21:25;cardValues[i].fontSizeMin=optionsShown?17:20;}
-        if(page==3)
+        bool done=m.Phase==MissionPhase.Complete;
+        deviceStatus.text=FieldUI.State(m);
+        deviceStatus.color=done?MinimalTechUI.Success:MinimalTechUI.Secondary;
+        if (seenTicketIncident != m.IncidentNumber) { seenTicketIncident = m.IncidentNumber; seenTicketVersion = 0; }
+        if (page == 1) seenTicketVersion = m.Ticket.Version;
+        ticketBadge.SetActive(m.Ticket.Version > seenTicketVersion && m.TicketState == TicketStatus.Submitted);
+        tutorialControls.SetActive(page == 3 && !showDetails);
+        tutorialRole.text = MyRole == RoleType.Admin ? "ADMIN · Revisa, contiene y recupera." : "PENTESTER · Investiga, reporta y verifica.";
+        title.text="CYBERDEFENSE OS / "+(MyRole==RoleType.Admin?"ADMIN":"PENTESTER")+" / "+m.Definition.serverId;
+        panel.GetComponent<Image>().color=MinimalTechUI.Background;
+        for (int i = 0; i < tabs.Length; i++)
         {
-            Card(0,"EXPLORA","WASD · Moverte\nRatón · Mirar\nE · Interactuar al apuntar","server");
-            Card(1,"TU TABLET","TAB · Sacar / guardar\nF1 · Activar el cursor\nESC · Guardar y seguir","help");
-            Card(2,"COORDINA","F2 · Chat\nF3 · Equipo\nLa voz y los mensajes siguen disponibles.","mic");
-            Card(3,MyRole==RoleType.Admin?"ADMINISTRADOR":"PENTESTER",MyRole==RoleType.Admin?"Revisa el ticket. Contén y recupera el servicio. Tu compañero verifica.":"Analiza evidencias. Envía el reporte. Verifica la recuperación.","safe");
-            return;
+            var colors = tabs[i].colors;
+            colors.normalColor = i == page ? MinimalTechUI.Border : MinimalTechUI.Surface;
+            colors.selectedColor = colors.normalColor;
+            tabs[i].colors = colors;
+            tabs[i].GetComponentInChildren<TMP_Text>().color = i == page ? MinimalTechUI.Accent : MinimalTechUI.Secondary;
         }
+        for(int i=0;i<operationSteps.Length;i++){operationSteps[i].gameObject.SetActive(!hidePanels&&!traceVisible&&i<m.StepCount&&!sqlVisible&&!mailVisible);operationSteps[i].color=i<m.CurrentStep?MinimalTechUI.Success:i==m.CurrentStep?MinimalTechUI.Accent:MinimalTechUI.Border;}
+        bool visual=!hidePanels&&!traceVisible&&!sqlVisible&&!mailVisible&&!showForm&&!showReport&&(page==0||page==3||page==1);
+        dashboard.SetActive(visual);ticketMeta.SetActive(!hidePanels&&page==1&&!showForm&&m.Ticket.Version>0&&!showDetails);
+        if(showReport&&!hidePanels){var rr=(RectTransform)reportView.transform;rr.anchorMin=new Vector2(.04f,.34f);rr.anchorMax=new Vector2(.96f,page==1?.71f:.83f);}
+        if (page == 1 && m.Ticket.Version > 0)
+        {
+            metadata.text = TicketRules.Code(m.IncidentNumber, m.Ticket.Version) + "    ·    " + TicketVisualState(m);
+            metadata.color = MinimalTechUI.Accent;
+        }
+        if(!visual)return;
+        bodyViewport.SetActive((page == 0 || page == 3) && showDetails);
+        dashboard.SetActive(page != 3 && !((page == 0 || page == 3) && showDetails));
+        if ((page == 0 || page == 3) && showDetails) return;
+        bool optionsShown=false;foreach(var b in options)optionsShown|=b.gameObject.activeSelf;
+        var rect=(RectTransform)dashboard.transform;rect.anchorMax=new Vector2(optionsShown?.62f:.96f,page == 1 && m.Ticket.Version > 0 ? .72f : .83f);
+        for(int i=0;i<4;i++){cardValues[i].fontSizeMax=optionsShown?21:25;cardValues[i].fontSizeMin=optionsShown?17:20;}
+        if (page == 3) return;
         if(page==1)
         {
-            if(m.IsPhishing&&m.CurrentStep>=2){Card(0,"REPORTE DE PHISHING",TicketRules.Code(m.IncidentNumber,m.Ticket.Version)+" / "+m.Definition.serverId+"\n"+FieldUI.State(m),"ticket");Card(1,"EVIDENCIAS","Remitente ajeno, enlace falso, urgencia y solicitud de credenciales.","mail");Card(2,"ACCIÓN RECOMENDADA","Revocar sesiones y recuperar el acceso por un canal verificado.","safe");Card(3,"RESPONSABLE","Pentester: reporte enviado.\nAdministrador: respuesta.\nPentester: verificación final.","history");}
-            else{Card(0,"SIN TICKETS TODAVÍA","Los hallazgos aparecerán aquí cuando el Pentester envíe su reporte.","ticket");Card(1,"ESTADO","En análisis. La operación aún no está resuelta.","scan");Card(2,"PENTESTER","Inspecciona las evidencias y prepara el diagnóstico.","request");Card(3,"ADMINISTRADOR",m.ParallelSqlMode?"Rastrea el servidor en IP Tracker mientras llega el informe.":"Espera el reporte antes de aplicar la respuesta.","safe");}
+            bool exists = m.IsPhishing ? m.CurrentStep >= 2 : m.Ticket.Version > 0;
+            Card(0, exists ? "INCIDENTE" : "SIN TICKETS", (m.IsPhishing ? "Phishing" : "SQL Injection")+" · "+m.Definition.serverId, "ticket");
+            Card(1, "PRIORIDAD", exists ? m.IsPhishing ? "Alta" : TicketRules.SeverityName(m.Ticket.Severity) : "En análisis", "alert");
+            Card(2, "ESTADO", exists ? m.IsPhishing ? FieldUI.State(m) : TicketStateName(m.TicketState) : "Espera el reporte del Pentester.", "history");
+            Card(3, "REMITENTE", exists ? "Pentester · consulta el reporte." : "Pentester · investigando", "connection");
             return;
         }
-        if (m.ParallelSqlMode)
+        if (page == 0)
         {
-            Card(0,"SQL INJECTION",m.Definition.serverId+" / "+FieldUI.State(m)+"\nPentester "+ParallelProgress(m,RoleType.Pentester)+"/5 · Admin "+ParallelProgress(m,RoleType.Admin)+"/5","database");
-            Card(1,"TU OBJETIVO",ParallelObjective(m,MyRole),"scan");
-            Card(2,"COMPAÑERO",ParallelPartner(m,MyRole),"connection");
-            Card(3,"COOPERACIÓN",m.CurrentStep>=4?(m.IpAccessOpen?"Reporte aceptado e IP localizada. El Admin contiene y recupera; ambos verifican.":"Reporte aceptado. Termina IP Tracker para autorizar la contención."):"Investigación y rastreo avanzan en paralelo. La contención espera el reporte aceptado y la IP.","help");
+            m.TryGetStep(out var step);
+            string objective = m.Phase == MissionPhase.Tutorial ? "Completa el tutorial y confirma preparado." :
+                m.ParallelSqlMode ? ParallelObjective(m, MyRole) :
+                step == null ? "Espera al equipo." :
+                step.authorizedRole == MyRole ? step.objective : "Espera el resultado del compañero.";
+            string partner = m.ParallelSqlMode ? ParallelPartner(m, MyRole) :
+                !m.TeamReady ? "Esperando conexión y preparación." :
+                step != null && step.authorizedRole != MyRole ? step.objective : "En línea · espera tu resultado.";
+            string available = primary.gameObject.activeSelf ? primary.GetComponentInChildren<TMP_Text>().text : "Consulta el objetivo.";
+            if (primary.gameObject.activeSelf && !primary.interactable)
+                available = !m.TeamReady ? "Espera al equipo." :
+                    !m.IsNear(m.Runner.LocalPlayer, MyRole, out _) ? "Acércate a tu estación." :
+                    m.Operating ? "Acción en curso." : "Completa la selección o espera el reintento.";
+            Card(0, m.IsPhishing ? "PHISHING" : "SQL INJECTION", m.Definition.serverId+" · "+FieldUI.State(m), "server");
+            Card(1, "TU OBJETIVO", objective, "scan");
+            Card(2, "COMPAÑERO", partner, "connection");
+            Card(3, "SIGUIENTE ACCIÓN", available, "help");
             return;
         }
-        if(m.IsPhishing && m.CurrentStep==1 && !m.TraceNodeLocated)
-        {
-            Card(0,"PHISHING",m.Definition.serverId+" / enlace sospechoso","mail");
-            Card(1,MyRole==RoleType.Pentester?"TU OBJETIVO":"COMPAÑERO",MyRole==RoleType.Pentester?"Completa las tres fases de Signal Trace para localizar el nodo.":"Pentester está rastreando el enlace malicioso.","scan");
-            Card(2,"PROGRESO","Signal Trace: fase "+(m.TraceStage+1)+"/3 · choques "+m.TraceCollisions+"\nAdmin: "+(m.CircuitValidated?"Circuit Repair 5x5 completo":m.RoutingValidated?"Circuit Repair en curso":"Network Routing fase "+(m.RoutingPhase+1)+"/5 · "+m.RoutingAttemptsLeft+" intentos"),"connection");
-            Card(3,"COOPERACIÓN","Ambos roles trabajan en paralelo. El reporte se habilita al localizar el nodo.","help");
-            return;
-        }
-        m.TryGetStep(out var active);bool own=active!=null&&active.authorizedRole==MyRole;
-        Card(0,m.IsPhishing?"PHISHING":"SQL INJECTION",m.Definition.serverId+" / "+FieldUI.State(m)+"\nRiesgo: "+(m.Ticket.Version>0?TicketRules.SeverityName(m.Ticket.Severity)+" (reportado)":m.IsPhishing&&m.CurrentStep>0?"Alto · evidencias confirmadas":"por determinar"),m.IsPhishing?"mail":"database");
-        Card(1,"OBJETIVO ACTUAL",active==null?"Esperando al equipo.":own?active.objective+(m.CurrentStep==5&&!m.IsPhishing?"\nUsar parámetros separa los datos escritos de las instrucciones.":""):"Tu compañero está completando: "+active.objective,"scan");
-        Card(2,"COMPAÑERO / "+(MyRole==RoleType.Admin?"PENTESTER":"ADMIN"),m.TeamReady?(own?"En línea · espera tu resultado.":m.Operating?"En línea · acción en curso.":"En línea · trabajando en el objetivo."):"Sin conexión · esperando al equipo.","connection");
-        Card(3,own?"TU ACCIÓN":"COOPERACIÓN",own?(showIdentifier?"Apunta al servidor, confirma su ID y comienza el análisis.":m.Operating?"Permanece junto a tu estación hasta completar el progreso.":"Elige una respuesta y confirma. Puedes consultar una pista."):"Puedes leer tickets e historial, hablar o escribir al equipo.","help");
     }
+    private static string TicketVisualState(CooperativeIncident m)
+    {
+        if (m.Phase == MissionPhase.Complete) return "RESUELTO";
+        if (m.TicketState == TicketStatus.Returned) return "RECHAZADO · CORREGIR";
+        if (m.TicketState == TicketStatus.Accepted)
+            return m.CurrentStep >= 4 ? "EN CONTENCIÓN" : "ACEPTADO";
+        return m.Ticket.Version > 0 ? "PENDIENTE DE REVISIÓN" : "EN INVESTIGACIÓN";
+    }
+
     private static int ParallelProgress(CooperativeIncident m, RoleType role)
     {
         if (role == RoleType.Admin) return m.AdminVerifiedSql ? 5 : m.CurrentStep >= 6 ? 4 : m.CurrentStep >= 5 ? 3 : m.TicketState == TicketStatus.Accepted && m.IpAccessOpen ? 2 : m.IpAccessOpen ? 1 : 0;

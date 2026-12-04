@@ -7,6 +7,7 @@ using CyberDefense.UI;
 // Reuses the existing memory minigame view for Simón Dice (5x5 server recovery protocol).
 public class PhishingMemoryView : MonoBehaviour
 {
+    private MinigameGuide contextGuide;
     private readonly Color bgDark = new Color(.018f, .033f, .055f);
     private readonly Color cellIdle = new Color(.045f, .085f, .135f, 1f);
     private readonly Color cellCyan = new Color(.18f, .89f, .95f, 1f);
@@ -46,9 +47,9 @@ public class PhishingMemoryView : MonoBehaviour
 
         heading = Text("SIMON DICE / INTEGRIDAD DEL SERVIDOR", sharedArt != null && sharedArt.iconChip != null ? .092f : .04f, .88f, .59f, .08f, 26, cellCyan);
         heading.alignment = TextAlignmentOptions.Center;
-        score = Text("", .69f, .89f, .27f, .07f, 20, muted);
+        score = Text("", .69f, .89f, .20f, .07f, 20, muted);
         score.alignment = TextAlignmentOptions.Center;
-        Text("PROTOCOLO DE RECUPERACION (5x5)", .04f, .82f, .50f, .05f, 16, muted);
+        Text("Repite la secuencia.", .04f, .82f, .50f, .05f, 22, muted);
 
         // 5x5 dark-tech matrix with cyan illumination and smooth animation targets.
         var gridContainer = Panel("Simon grid", .045f, .185f, .47f, .61f, new Color(0f, 0f, 0f, 0f));
@@ -73,7 +74,7 @@ public class PhishingMemoryView : MonoBehaviour
         }
 
         // Input sequence progress dots (3, 4 or 5 positions per round).
-        Text("SECUENCIA:", .045f, .105f, .12f, .05f, 15, muted);
+        Text("SECUENCIA:", .045f, .105f, .12f, .05f, 18, muted);
         for (int i = 0; i < dots.Length; i++)
             dots[i] = Panel("Input " + i, .165f + i * .055f, .105f, .042f, .05f, cellIdle);
 
@@ -94,6 +95,8 @@ public class PhishingMemoryView : MonoBehaviour
         CyberDefense.Tutorial.TutorialTargetRegistry.RegisterUi("SIMON_START_BTN", action.GetComponent<RectTransform>());
         ActionButton("Cerrar memoria", "CERRAR", .04f, .015f, .17f, .055f, close);
         Text("El progreso de rondas superadas se conserva al cerrar la tablet.", .24f, .015f, .72f, .055f, 16, muted);
+        contextGuide = FieldUI.AddHelp(transform);
+        contextGuide.Configure(new Vector4(.58f,.39f,.96f,.61f), new[] { (RectTransform)action.transform, gridContainer.rectTransform, gridContainer.rectTransform }, new[] { "Inicia la secuencia", "Observa el orden de las luces", "Repite el orden" }, detail);
     }
 
     private void Update()
@@ -278,7 +281,7 @@ public class PhishingMemoryView : MonoBehaviour
                 targetColors[i] = cellIdle;
                 targetScales[i] = 1f;
             }
-            cellLabels[i].color = isLit ? Color.white : muted;
+            cellLabels[i].color = isLit ? MinimalTechUI.Background : muted;
         }
 
         for (int i = 0; i < roundBars.Length; i++)
@@ -291,5 +294,6 @@ public class PhishingMemoryView : MonoBehaviour
             dots[i].gameObject.SetActive(i < length);
             dots[i].color = i < m.MemoryInput ? cellCyan : cellIdle;
         }
+        contextGuide.Observe(m.MemoryState == MemoryPhase.Complete ? 3 : m.MemoryState == MemoryPhase.Input ? 2 : m.MemoryState == MemoryPhase.Showing ? 1 : 0, role == RoleType.Admin);
     }
 }

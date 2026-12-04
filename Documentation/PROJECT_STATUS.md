@@ -1,3 +1,15 @@
+## V7.5.6 — Tablet UX guiada (2026-12-04)
+
+Rama feature/tablet-ux-guided-v7.5.6. Circuit Repair conserva la pieza visible con marco de selección, Simón usa ayuda lateral compacta y las vistas de juego ocultan Ver detalles. Tickets prioriza estado, remitente, incidente y acción. Las ocho guías locales observan el progreso existente. Compilación Unity, validadores y 316 comprobaciones con stubs pasan. [Reporte y pendientes](V7_5_6_TABLET_UX_GUIDED.md).
+
+## V7.5.5 — Segunda iteración Minimal Tech (2026-12-04)
+
+Tema mate para tablet y marcos de los ocho minijuegos, Open Sans general y datos técnicos monoespaciados. Diagnóstico con decisiones obligatorias en tarjetas, código de ticket destacado, estados y controles compactos. Auditoría de reglas y callbacks sin cambios funcionales adicionales. [Informe](V7_5_5_07_MINIMAL_TECH_ITERATION_2.md).
+
+## V7.5.5 — Fast UX (2026-12-04)
+
+Rama feature/fast-ux-v7.5.5 desde el respaldo V7.5.4 776a9b5 publicado. Tablet con resumen y detalles, historial compacto, ayuda opcional de ocho vistas y Routing de tres fases 3×5, 4×6, 5×7. Harness 316 comprobaciones con stubs y compilación Unity verificados. Pendiente QA cooperativo y ES/EN. [Diseño](V7_5_5_01_FAST_UX_DESIGN.md) y [QA](V7_5_5_06_QA.md).
+
 ## V7.5.4 — Pulido visual (2026-12-04)
 
 Implementado el pulido visual de V7.5.4 con FieldTerminalMono y SharedUI. Compilación del Editor y construcción de las ocho vistas verificadas. Pendientes la partida cooperativa, la navegación de tablet y la validación interactiva ES/EN. V7.6 sigue pendiente. [Informe y QA](V7_5_4_VISUAL_POLISH.md).

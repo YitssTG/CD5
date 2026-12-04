@@ -115,7 +115,7 @@ public partial class CooperativeIncident
                 RoutingState = NetworkRoutingState.Complete;
                 RoutingValidatedIncident = IncidentNumber;
                 Award(Administrator, 10);
-                Record(MissionEventKind.Evidence, Administrator, 10, "Network Routing: cinco fases validadas.");
+                Record(MissionEventKind.Evidence, Administrator, 10, "Network Routing: tres fases validadas.");
             }
             else
             {
@@ -128,7 +128,7 @@ public partial class CooperativeIncident
                 RoutingLastCorrect = 0;
                 routingLastSequence = 0;
                 EnsureRoutingSolution();
-                Record(MissionEventKind.Evidence, Administrator, 0, $"Network Routing: fase {completedPhase}/5 validada.");
+                Record(MissionEventKind.Evidence, Administrator, 0, $"Network Routing: fase {completedPhase}/{NetworkRoutingRules.PhaseCount} validada.");
             }
         }
         else if (RoutingAttemptsLeft <= 0)

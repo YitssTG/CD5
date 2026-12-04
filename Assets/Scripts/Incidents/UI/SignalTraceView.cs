@@ -8,6 +8,7 @@ using CyberDefense.UI;
 // Local VLSI Circuit Breaker 2.0 tablet presentation. Visuals and collisions share SignalTraceMap.
 public sealed class SignalTraceView : MonoBehaviour
 {
+    private MinigameGuide contextGuide;
     private CooperativeIncident mission;
     private RoleType viewer;
     private MinigameArtCatalog art;
@@ -47,7 +48,7 @@ public sealed class SignalTraceView : MonoBehaviour
             FieldUI.Icon(transform, "connection", .035f, .88f, .09f, .98f, FieldUI.Cyan);
 
         FieldUI.Text(transform, "Trace title", "SIGNAL TRACE // VLSI CIRCUIT BREAKER", 26, .105f, .89f, .68f, .98f, CyberPalette.Cyan, true).alignment = TextAlignmentOptions.Center;
-        phaseLabel = FieldUI.Text(transform, "Trace phase", "", 23, .69f, .89f, .96f, .98f, CyberPalette.White, true);
+        phaseLabel = FieldUI.Text(transform, "Trace phase", "", 23, .69f, .89f, .90f, .98f, CyberPalette.White, true);
         phaseLabel.alignment = TextAlignmentOptions.Center;
 
         // PCB Board container
@@ -108,7 +109,7 @@ public sealed class SignalTraceView : MonoBehaviour
         if (art != null && art.panelTechB != null)
             MinigameUiFx.ApplySprite(side, art.panelTechB, new Color(0.7f, 0.95f, 0.95f, 0.9f), true);
 
-        FieldUI.Text(side.transform, "Trace objective", "RASTREA EL ENLACE\nDirige la señal al puerto de salida.\nNo toques chips, bordes ni tu propio rastro.", 19, .07f, .73f, .93f, .96f, CyberPalette.White);
+        FieldUI.Text(side.transform, "Trace objective", "Guía la señal hasta el destino.", 19, .07f, .73f, .93f, .96f, CyberPalette.White);
         attemptsLabel = FieldUI.Text(side.transform, "Attempts", "", 20, .07f, .59f, .93f, .72f, CyberPalette.Cyan, true);
         controlHint = FieldUI.Text(side.transform, "Controls", "WASD / FLECHAS\nGiros ortogonales en tiempo real.", 17, .07f, .44f, .93f, .58f, FieldUI.Muted);
 
@@ -146,6 +147,8 @@ public sealed class SignalTraceView : MonoBehaviour
 
         feedback = FieldUI.Text(transform, "Trace feedback", "", 21, .33f, .03f, .965f, .125f, CyberPalette.White);
         feedback.alignment = TextAlignmentOptions.MidlineLeft;
+        contextGuide = FieldUI.AddHelp(transform);
+        contextGuide.Configure(new Vector4(.72f,.665f,.965f,.855f), new[] { (RectTransform)startButton.transform, (RectTransform)board.transform }, new[] { "Inicia la señal", "Guía la señal al destino" }, side.transform.Find("Trace objective").GetComponent<TMP_Text>());
     }
 
     private static RectTransform CreateLayer(Transform parent, string name)
@@ -250,6 +253,7 @@ public sealed class SignalTraceView : MonoBehaviour
             "Dirige la señal sin tocar componentes, bordes ni tu propio rastro.";
 
         DrawSignal(current);
+        contextGuide.Observe(current.TraceNodeLocated ? 2 : current.TraceState == SignalTraceState.Idle ? 0 : 1, role == RoleType.Pentester);
     }
 
     private void BuildGrid()

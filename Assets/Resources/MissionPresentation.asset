@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3d0183e546804befb91a53f2750f2720, type: 3}
   m_Name: MissionPresentation
   m_EditorClassIdentifier: 
+  interfaceFont: {fileID: 11400000, guid: b2c96791270a85941baa5d7eff6ba2fc, type: 2}
   tabletPrefab: {fileID: 6456363405161935073, guid: d37c84bfb8ca47345bab04e1a6c622c5, type: 3}
   pentesterSkin: {fileID: 11400000, guid: ce3dcec4d48b49ec954fb73a22d822be, type: 2}
   adminSkin: {fileID: 11400000, guid: 70e4231e316d42fa808da6509d9d2e69, type: 2}

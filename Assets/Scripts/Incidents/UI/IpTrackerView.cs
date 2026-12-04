@@ -9,6 +9,7 @@ using CyberDefense.UI;
 // Nunca decide el resultado: cada seleccion viaja a CooperativeIncident (RPC_IpPick) y la autoridad la valida.
 public class IpTrackerView : MonoBehaviour
 {
+    private MinigameGuide contextGuide;
     private CooperativeIncident mission;
     private RoleType role;
     private IpTrackerGrid grid;
@@ -50,14 +51,14 @@ public class IpTrackerView : MonoBehaviour
         title = FieldUI.Text(transform, "Title", "IP TRACKER / ACCESO AL SERVIDOR", 28, .09f, .905f, .50f, .99f, FieldUI.Cyan, true);
         title.alignment = TextAlignmentOptions.Center;
         penalty = FieldUI.Text(transform, "Penalty", "", 26, .50f, .905f, .66f, .99f, FieldUI.Red, true); penalty.alignment = TextAlignmentOptions.Center;
-        timer = FieldUI.Text(transform, "Timer", "", 36, .66f, .905f, .965f, .99f, FieldUI.White, true); timer.alignment = TextAlignmentOptions.Center;
+        timer = FieldUI.Text(transform, "Timer", "", 36, .66f, .905f, .90f, .98f, FieldUI.White, true); timer.alignment = TextAlignmentOptions.Center;
         var bar = FieldUI.Panel(transform, "Time track", .035f, .868f, .965f, .886f, FieldUI.PanelColor);
         timeFill = FieldUI.Panel(bar.transform, "Time fill", 0, 0, 1, 1, FieldUI.Cyan).GetComponent<Image>();
 
         var target = FieldUI.Panel(transform, "Target address", .035f, .735f, .965f, .855f);
         if (sharedArt != null && sharedArt.cardGreen != null)
             MinigameUiFx.ApplySprite(target, sharedArt.cardGreen, new Color(0.75f, 1f, 0.85f, 0.9f), true);
-        var targetLabel = FieldUI.Text(target.transform, "Label", "BUSCA ESTA DIRECCIÓN IP EN LA MATRIZ", 19, .03f, .59f, .97f, .87f, FieldUI.Muted, true);
+        var targetLabel = FieldUI.Text(target.transform, "Label", "Encuentra la IP objetivo.", 19, .03f, .59f, .97f, .87f, FieldUI.Muted, true);
         targetLabel.alignment = TextAlignmentOptions.Center;
         ipText = FieldUI.Text(target.transform, "IP", "", 44, .03f, .10f, .68f, .59f, FieldUI.Green, true); ipText.alignment = TextAlignmentOptions.Center;
         serverText = FieldUI.Text(target.transform, "Server", "", 20, .69f, .04f, .97f, .60f, FieldUI.Cyan, true); serverText.alignment = TextAlignmentOptions.Center;
@@ -103,6 +104,8 @@ public class IpTrackerView : MonoBehaviour
         CyberDefense.Tutorial.TutorialTargetRegistry.RegisterUi("IP_TRACKER_MATRIX", matrixRect);
         CyberDefense.Tutorial.TutorialTargetRegistry.RegisterUi("IP_TRACKER_SELECTOR", selectorRect);
         CyberDefense.Tutorial.TutorialTargetRegistry.RegisterUi("IP_TRACKER_PRIMARY_BTN", primary.GetComponent<RectTransform>());
+        contextGuide = FieldUI.AddHelp(transform);
+        contextGuide.Configure(new Vector4(.69f,.28f,.965f,.50f), new[] { (RectTransform)primary.transform, selectorRect }, new[] { "Inicia el rastreo", "Alinea 4 números y confirma" }, guide);
     }
 
     private void BuildSelector(Transform parent)
@@ -213,9 +216,8 @@ public class IpTrackerView : MonoBehaviour
             attemptDots[i].color = phase == IpTrackerPhase.Granted && i == attempt - 1 ? FieldUI.Green : used ? FieldUI.Red : phase == IpTrackerPhase.Running && i == attempt - 1 ? FieldUI.Cyan : FieldUI.PanelColor;
         }
         missesText.text = running ? $"Errores: {m.TrackerMisses}  (cada error resta {Mathf.RoundToInt(s.MissPenalty)} s)" : "";
-        guide.text = running
-            ? "Los números se mueven. Espera a que los 4 números de la dirección pasen DENTRO del recuadro y confirma.\n\nRATÓN: apunta y haz clic\nWASD o FLECHAS: mover\nENTER: confirmar"
-            : "1. Busca la dirección IP de arriba dentro de la matriz.\n2. Sus 4 números están seguidos, en una sola fila y en el mismo orden.\n3. Mueve el recuadro sobre ellos y confirma.";
+        guide.text = "WASD / FLECHAS · Mover\nENTER / CLIC · Confirmar\n\n" +
+            (m.TrackerMisses >= 2 ? "Compara los cuatro números en orden. Consulta ? para repasar los controles." : "Encuentra la IP objetivo.");
         cancel.gameObject.SetActive(running);
         cancel.interactable = owner;
 
@@ -240,6 +242,7 @@ public class IpTrackerView : MonoBehaviour
                 : m.ParallelSqlMode && m.TicketState == TicketStatus.Accepted ? "Reporte aceptado: termina el rastreo para contener."
                 : "Consejo: fíjate primero en el número del principio de la IP.")
             : "";
+        contextGuide.Observe(m.TrackerState == IpTrackerPhase.Granted ? 2 : m.TrackerState == IpTrackerPhase.Running ? 1 : 0, viewer == RoleType.Admin);
     }
 
     private void FillOverlay(CooperativeIncident m, IpTrackerSettings s, IpTrackerPhase phase, bool success, bool owner, bool near)

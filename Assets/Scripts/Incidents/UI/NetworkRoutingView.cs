@@ -8,6 +8,7 @@ using CyberDefense.UI;
 // Local tablet view for Network Routing (Admin / Phishing). Never holds or infers the hidden solution.
 public sealed class NetworkRoutingView : MonoBehaviour
 {
+    private MinigameGuide contextGuide;
     public static event Action<string> OnSfxCue;
 
     private CooperativeIncident mission;
@@ -58,7 +59,7 @@ public sealed class NetworkRoutingView : MonoBehaviour
             FieldUI.Icon(transform, "connection", .035f, .88f, .09f, .98f, FieldUI.Cyan);
 
         FieldUI.Text(transform, "Routing title", "NETWORK ROUTING // ENRUTAMIENTO", 23, .105f, .89f, .56f, .98f, CyberPalette.Cyan, true).alignment = TextAlignmentOptions.Center;
-        statusLabel = FieldUI.Text(transform, "Routing status", "", 17, .56f, .89f, .96f, .98f, CyberPalette.White, true);
+        statusLabel = FieldUI.Text(transform, "Routing status", "", 17, .56f, .89f, .90f, .98f, CyberPalette.White, true);
         statusLabel.alignment = TextAlignmentOptions.Center;
 
         var board = FieldUI.Panel(transform, "Routing board", .035f, .14f, .705f, .865f, FieldUI.Hex("07131B"));
@@ -175,7 +176,7 @@ public sealed class NetworkRoutingView : MonoBehaviour
         if (art != null && art.panelTechB != null)
             MinigameUiFx.ApplySprite(side, art.panelTechB, new Color(0.7f, 0.95f, 0.95f, 0.9f), true);
 
-        FieldUI.Text(side.transform, "Routing objective", "ENLACE SEGURO / 5 FASES\n1. Elige un origen.\n2. Elige su destino.\n3. Completa las rutas y comprueba.", 19, .07f, .67f, .93f, .95f, CyberPalette.White);
+        FieldUI.Text(side.transform, "Routing objective", "Conecta los servidores correctos.\nCLIC · Origen > destino", 19, .07f, .67f, .93f, .95f, CyberPalette.White);
 
         // Attempt LEDs
         for (int i = 0; i < NetworkRoutingRules.MaxAttempts; i++)
@@ -197,6 +198,8 @@ public sealed class NetworkRoutingView : MonoBehaviour
 
         feedback = FieldUI.Text(transform, "Routing feedback", "", 21, .035f, .02f, .965f, .12f, CyberPalette.White);
         feedback.alignment = TextAlignmentOptions.MidlineLeft;
+        contextGuide = FieldUI.AddHelp(transform);
+        contextGuide.Configure(new Vector4(.72f,.66f,.965f,.855f), new[] { (RectTransform)side.transform, boardRect, (RectTransform)checkButton.transform }, new[] { "Inicia o reinicia intentos", "Conecta origen y destino", "Conserva aciertos y comprueba" }, side.transform.Find("Routing objective").GetComponent<TMP_Text>());
     }
 
     private static float RowTop(int index, int count) => .88f - index * (.82f / count);
@@ -340,7 +343,7 @@ public sealed class NetworkRoutingView : MonoBehaviour
                 OnSfxCue?.Invoke("win");
                 winFxUntil = Time.unscaledTime + 1.1f;
                 if (winRippleRect != null) winRippleRect.gameObject.SetActive(true);
-                localNotice = $"FASE {current.RoutingPhase}/5 VALIDADA · Inicia fase {current.RoutingPhase + 1}/5.";
+                localNotice = $"FASE {current.RoutingPhase}/{NetworkRoutingRules.PhaseCount} VALIDADA · Inicia fase {current.RoutingPhase + 1}/{NetworkRoutingRules.PhaseCount}.";
             }
         }
 
@@ -390,8 +393,8 @@ public sealed class NetworkRoutingView : MonoBehaviour
         int lockedCount = CountBits(current.RoutingLockedMask);
         int connectedCount = CountLocalConnections();
 
-        statusLabel.text = $"FASE {current.RoutingPhase + 1}/5 · {lockedCount}/{sourceCount} FIJAS · {current.RoutingAttemptsLeft} INT.";
-        attemptsLabel.text = $"Fase: {current.RoutingPhase + 1}/5\nRutas: {connectedCount}/{sourceCount}\nFijas: {lockedCount}/{sourceCount}\nIntentos: {current.RoutingAttemptsLeft}";
+        statusLabel.text = $"FASE {current.RoutingPhase + 1}/{NetworkRoutingRules.PhaseCount} · {lockedCount}/{sourceCount} FIJAS · {current.RoutingAttemptsLeft} INT.";
+        attemptsLabel.text = $"Fase: {current.RoutingPhase + 1}/{NetworkRoutingRules.PhaseCount}\nRutas: {connectedCount}/{sourceCount}\nFijas: {lockedCount}/{sourceCount}\nIntentos: {current.RoutingAttemptsLeft}";
 
         for (int i = 0; i < NetworkRoutingRules.MaxAttempts; i++)
         {
@@ -427,6 +430,7 @@ public sealed class NetworkRoutingView : MonoBehaviour
             selectedSource >= 0 ? $"Origen {NetworkRoutingRules.SourceLabel(selectedSource)} seleccionado. Elige un destino libre." :
             connectedCount == sourceCount ? "Rutas listas. Pulsa PROBAR CONEXIONES." :
             "Selecciona un origen y luego un destino para enlazarlos.";
+        contextGuide.Observe(current.RoutingValidated ? 3 : current.RoutingState == NetworkRoutingState.Exhausted ? 0 : current.RoutingLockedMask != 0 ? 2 : current.RoutingState == NetworkRoutingState.Active ? 1 : 0, role == RoleType.Admin);
     }
 
     private void OnSourceClicked(int source)

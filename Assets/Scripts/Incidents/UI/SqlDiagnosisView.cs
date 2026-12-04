@@ -6,6 +6,7 @@ using CyberDefense.UI;
 // Pattern selection is translated to the existing evidence mask; Fusion judges the answer.
 public class SqlDiagnosisView : MonoBehaviour
 {
+    private MinigameGuide contextGuide;
     const int Required=3;            // evidencias necesarias (filas 0, 2 y 4)
     const int NormalRows=0b101010;   // filas 1, 3 y 5: tráfico normal, nunca son evidencia
     public static int MarkedCount { get; private set; }
@@ -33,8 +34,8 @@ public class SqlDiagnosisView : MonoBehaviour
         report=openReport;var sharedArt=MinigameArtCatalog.Load();FieldUI.Panel(transform,"Pattern background",0,0,1,1,CyberPalette.DarkBg);MinigameUiFx.AddScanlineOverlay(transform,sharedArt,0.05f);
         if(sharedArt!=null&&sharedArt.iconDatabase!=null)MinigameUiFx.IconSprite(transform,"SqlIcon",sharedArt.iconDatabase,.035f,.905f,.078f,.98f,CyberPalette.Cyan);
         FieldUI.Text(transform,"Title","PATTERN SCAN / SQL INJECTION",30,sharedArt!=null&&sharedArt.iconDatabase!=null?.088f:.035f,.90f,.72f,.99f,FieldUI.Cyan,true).alignment=TextAlignmentOptions.Center;
-        timer=FieldUI.Text(transform,"Clock","",20,.73f,.90f,.97f,.99f,FieldUI.Muted,true);timer.alignment=TextAlignmentOptions.Center;
-        FieldUI.Text(transform,"Instruction","Marca las "+Required+" filas que prueban un ataque al servidor. Toca una fila para leer su pista.",22,.035f,.80f,.97f,.90f);
+        timer=FieldUI.Text(transform,"Clock","",20,.73f,.90f,.89f,.99f,FieldUI.Muted,true);timer.alignment=TextAlignmentOptions.Center;
+        FieldUI.Text(transform,"Instruction","Selecciona las "+Required+" evidencias del ataque.",22,.035f,.80f,.97f,.90f);
         var matrix=FieldUI.Panel(transform,"Character matrix",.035f,.20f,.59f,.78f,FieldUI.Hex("080F14"));
         if(sharedArt!=null&&sharedArt.panelTechA!=null)MinigameUiFx.ApplySprite(matrix,sharedArt.panelTechA,new Color(.75f,.95f,.95f,.9f),true);
         for(int r=0;r<6;r++)for(int c=0;c<8;c++){int row=r,index=r*8+c;float x=c/8f,y=1-(r+1)/6f;cells[index]=FieldUI.Button(matrix.transform,"Pattern cell "+index,rows[r][c].ToString(),x+.004f,y+.008f,x+.121f,y+.158f,()=>{rowMask^=1<<row;clue.text="FILA "+(row+1)+" · "+meanings[row]+((rowMask&(1<<row))!=0?"\n[MARCADA]":"\n[SIN MARCAR]");UpdateCounter();});var t=cells[index].GetComponentInChildren<TMP_Text>();FieldUI.FitText(t,26,20);t.margin=new Vector4(3f,2f,3f,2f);}
@@ -53,6 +54,8 @@ public class SqlDiagnosisView : MonoBehaviour
         MarkedCount=0;
         IsValidSelection=false;
         UpdateCounter();
+        contextGuide = FieldUI.AddHelp(transform);
+        contextGuide.Configure(new Vector4(.035f,.80f,.89f,.895f), new[] { (RectTransform)matrix.transform, (RectTransform)confirm.transform }, new[] { "Selecciona filas y confirma", "Abre el reporte" }, transform.Find("Instruction").GetComponent<TMP_Text>());
     }
     public void Refresh(CooperativeIncident m,RoleType role)
     {
@@ -73,5 +76,6 @@ public class SqlDiagnosisView : MonoBehaviour
         string wrongNames=WrongNames();
         feedback.text=done?"Correcto: el formulario se usó como una orden y se saltó el acceso. Esto es SQL Injection.":!owner?"El Pentester está analizando los registros.":!near?"Acércate al servidor para confirmar.":(retry>0||failed)?(wrongNames.Length>0?"Error: "+wrongNames+" es tráfico normal y no prueba un ataque. Quita esa fila y busca una pista de ataque.":"Falta una evidencia. Busca filas donde una orden se ejecutó, se saltó el acceso o se vieron cuentas privadas."):count==0?"Toca una fila para leer su pista y marcarla.":count<Required?"Faltan "+(Required-count)+" evidencia(s). Toca otra fila para leer su pista.":count>Required?"Marcaste de más: quita "+(count-Required)+" fila(s) para poder confirmar.":"Listo: pulsa CONFIRMAR EVIDENCIAS. Toca una fila otra vez para quitarla.";
         if(!string.IsNullOrEmpty(m.LocalError))feedback.text=m.LocalError;
+        contextGuide.Observe(m.CurrentStep > 2 ? 2 : m.CurrentStep == 2 ? 1 : 0, role == RoleType.Pentester);
     }
 }

@@ -8,6 +8,7 @@ using CyberDefense.UI;
 // Brute Force vertical: 5 columnas con desplazamiento continuo hacia abajo y franja central fija.
 public class BruteForceView : MonoBehaviour
 {
+    private MinigameGuide contextGuide;
     private readonly Color bgDark = new Color(.018f, .033f, .055f, 1f);
     private readonly Color colDark = new Color(.035f, .065f, .105f, 1f);
     private readonly Color colActive = new Color(.055f, .12f, .18f, 1f);
@@ -68,9 +69,9 @@ public class BruteForceView : MonoBehaviour
 
         heading = Text("BRUTE FORCE / ACCESO AL ENTORNO", sharedArt != null && sharedArt.iconKey != null ? .088f : .04f, .89f, .54f, .07f, 24, cyan);
         heading.alignment = TextAlignmentOptions.Center;
-        scoreText = Text("", .64f, .90f, .32f, .06f, 20, muted);
+        scoreText = Text("", .62f, .90f, .27f, .06f, 20, muted);
         scoreText.alignment = TextAlignmentOptions.Center;
-        Text("DETEN LA LETRA ROJA EN LA FRANJA CENTRAL (5 COLUMNAS)", .04f, .83f, .60f, .05f, 15, muted);
+        Text("Detén las letras en el recuadro.", .04f, .83f, .60f, .05f, 22, muted);
 
         // 5 vertical columns on the left side (.04 .. .56).
         const float startX = .045f, stepX = .102f, colW = .090f;
@@ -145,7 +146,9 @@ public class BruteForceView : MonoBehaviour
         CyberDefense.Tutorial.TutorialTargetRegistry.RegisterUi("BRUTE_ACTIVE_COL", columnBgs[0].rectTransform);
 
         ActionButton("Cerrar brute", "CERRAR", .04f, .015f, .17f, .055f, close);
-        Text("Solo Pentester • Pulsa ESPACIO o haz clic en DETENER para bloquear la columna activa.", .24f, .015f, .72f, .055f, 15, muted);
+        Text("ESPACIO / ENTER / CLIC · Detener la columna activa", .24f, .015f, .72f, .055f, 19, muted);
+        contextGuide = FieldUI.AddHelp(transform);
+        contextGuide.Configure(new Vector4(.04f,.815f,.89f,.89f), new[] { (RectTransform)actionBtn.transform, centerBand.rectTransform, centerBand.rectTransform }, new[] { "Inicia las columnas", "Detén la letra en el marco", "Completa las cinco columnas" }, transform.Find("Detén las letras en el recuadro.").GetComponent<TMP_Text>());
     }
 
     private void Update()
@@ -321,10 +324,10 @@ public class BruteForceView : MonoBehaviour
             targetText.text = phase == BruteForcePhase.Running ? $"OBJETIVO ACTUAL: LETRA ROJA '{targetChar}'" :
                 phase == BruteForcePhase.Solved ? "5/5 COLUMNAS SINCRONIZADAS" : "ALINEA CADA LETRA ROJA EN EL CENTRO";
 
-            detailText.text = phase == BruteForcePhase.Ready ? "Acceso autorizado simulado al entorno de analisis. Deten la letra roja de cada columna en la franja central. Tienes 35s y 3 intentos." :
-                phase == BruteForcePhase.Running ? "Pulsa DETENER o ESPACIO cuando la letra roja cruce la franja central. Cada fallo descuenta 1 intento y 3 segundos." :
-                phase == BruteForcePhase.Failed ? "Se agotaron los intentos o el tiempo. Espera el reinicio breve para volver a intentarlo sin bloquear la mision." :
-                "Las cinco columnas estan bloqueadas en verde. Continua para iniciar el diagnostico SQL.";
+            detailText.text = phase == BruteForcePhase.Ready ? "Detén las letras en el recuadro." :
+                phase == BruteForcePhase.Running ? "ESPACIO / ENTER / CLIC · Detener" :
+                phase == BruteForcePhase.Failed ? "Espera el reinicio y vuelve a intentarlo." : "Acceso restaurado. Continúa.";
+            if (m.BruteMisses >= 2) detailText.text += "\nObserva la columna activa y espera a que llegue al centro.";
             if (!owner) detailText.text += "\nEl Pentester controla este modulo. Puedes coordinar por chat o voz.";
             if (!string.IsNullOrEmpty(err)) detailText.text = err;
 
@@ -335,6 +338,7 @@ public class BruteForceView : MonoBehaviour
                 phase == BruteForcePhase.Failed ? (lockout > 0f ? $"REINTENTAR EN {Mathf.CeilToInt(lockout)} s" : "REINTENTAR") :
                 "INICIAR BRUTE FORCE";
         }
+        contextGuide.Observe(m.BruteState == BruteForcePhase.Solved ? 3 : m.BruteLockedMask != 0 ? 2 : m.BruteState == BruteForcePhase.Running ? 1 : 0, role == RoleType.Pentester);
     }
 
     private void UpdateColumnsVisual(CooperativeIncident m, int lockedCount)

@@ -579,7 +579,7 @@ class MissionTests
   int packedPartial=NetworkRoutingRules.PackLockedDestinations(0b0101,new[]{2,0,3,1});
   Check(NetworkRoutingRules.GetLockedDestination(packedPartial,0)==2 && NetworkRoutingRules.GetLockedDestination(packedPartial,2)==3 && NetworkRoutingRules.GetLockedDestination(packedPartial,1)==-1 && NetworkRoutingRules.GetLockedDestination(packedPartial,3)==-1,"Network Routing packed state exposes only confirmed locks");
 
-  Check(NetworkRoutingRules.PhaseCount==5,"Network Routing has five phases");
+  Check(NetworkRoutingRules.PhaseCount==3,"Network Routing has exactly three phases");
   for(int phase=0;phase<NetworkRoutingRules.PhaseCount;phase++)
   {
    var layout=NetworkRoutingRules.BuildSolution(12345,phase);
@@ -587,13 +587,12 @@ class MissionTests
    bool same=layout.Length==repeat.Length;
    for(int i=0;i<layout.Length;i++)same &= layout[i]==repeat[i];
    Check(same && NetworkRoutingRules.IsValidSubmission(phase,layout),"Routing phase "+phase+" has deterministic valid hidden destinations");
-   Check(NetworkRoutingRules.DestinationCount(phase)>NetworkRoutingRules.SourceCount(phase),"Routing phase "+phase+" has decoy destinations");
+   Check(NetworkRoutingRules.DestinationCount(phase)==NetworkRoutingRules.SourceCount(phase)+2,"Routing phase "+phase+" has decoy destinations");
   }
   Check(NetworkRoutingRules.SourceCount(0)==3 && NetworkRoutingRules.DestinationCount(0)==5,"Routing phase 1 is 3 origins and 5 destinations");
   Check(NetworkRoutingRules.SourceCount(1)==4 && NetworkRoutingRules.DestinationCount(1)==6,"Routing phase 2 is 4 origins and 6 destinations");
   Check(NetworkRoutingRules.SourceCount(2)==5 && NetworkRoutingRules.DestinationCount(2)==7,"Routing phase 3 is 5 origins and 7 destinations");
-  Check(NetworkRoutingRules.SourceCount(3)==6 && NetworkRoutingRules.DestinationCount(3)==8,"Routing phase 4 is 6 origins and 8 destinations");
-  Check(NetworkRoutingRules.SourceCount(4)==7 && NetworkRoutingRules.DestinationCount(4)==9,"Routing phase 5 is 7 origins and 9 destinations");
+
   int packed7=NetworkRoutingRules.PackLockedDestinations(0b1111111,new[]{8,7,6,5,4,3,2});
   Check(NetworkRoutingRules.GetLockedDestination(packed7,6)==2 && NetworkRoutingRules.GetLockedDestination(packed7,0)==8,"Network Routing packs all 7 sources without overflow");
 
@@ -659,13 +658,15 @@ class MissionTests
   int scoreBeforeWin=m.AdminPoints;
   m.RPC_RoutingCheck(m.IncidentNumber,m.RoutingSerial,1,NetworkRoutingRules.PackSubmission(0,sol),From(admin));
   Check(m.RoutingPhase==1 && m.RoutingState==NetworkRoutingState.Active && !m.RoutingValidated && m.RoutingAttemptsLeft==4,"Phase 1 advances without early validation and resets four attempts");
+  Check(!m.CircuitAvailable,"Circuit stays locked after phase one");
   for(int phase=1;phase<NetworkRoutingRules.PhaseCount;phase++)
   {
    var next=(int[])solField.GetValue(m);
    m.RPC_RoutingCheck(m.IncidentNumber,m.RoutingSerial,1,NetworkRoutingRules.PackSubmission(phase,next),From(admin));
-   Check(m.RoutingPhase==phase+(phase<4?1:0),"Routing progression after phase "+(phase+1));
+   Check(m.RoutingPhase==phase+(phase<NetworkRoutingRules.PhaseCount-1?1:0),"Routing progression after phase "+(phase+1));
+   Check(m.RoutingValidated==(phase==2) && m.CircuitAvailable==(phase==2),"Only phase three unlocks Circuit Repair");
   }
-  Check(m.RoutingState==NetworkRoutingState.Complete && m.RoutingValidated && m.AdminPoints>scoreBeforeWin,"all five routing phases validate once and award Admin");
+  Check(m.RoutingState==NetworkRoutingState.Complete && m.RoutingValidated && m.AdminPoints>scoreBeforeWin,"all three routing phases validate once and award Admin");
 
   int scoreAfterWin=m.AdminPoints;
   m.RPC_RoutingStart(m.IncidentNumber,From(admin));

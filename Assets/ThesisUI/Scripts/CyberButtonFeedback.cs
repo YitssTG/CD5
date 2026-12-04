@@ -11,6 +11,7 @@ namespace CyberDefense.UI
     {
         Button button; Outline outline; bool hovered,selected,pressed;
         float glow,clickPulse;
+        public bool MinimalStyle { get; set; }
         static float lastClickAt = -1f;
         const string ClickAudioObjectName = "Cyber UI click audio";
         void Awake()
@@ -26,7 +27,9 @@ namespace CyberDefense.UI
             clickPulse=Mathf.MoveTowards(clickPulse,0,Time.unscaledDeltaTime*5);
             float target=active&&(hovered||selected)?1:0;
             glow=Mathf.Lerp(glow,Mathf.Max(target,clickPulse),1-Mathf.Exp(-18*Time.unscaledDeltaTime));
-            outline.effectColor=new Color(.22f,.8f,.91f,glow*.7f);
+            outline.effectColor = MinimalStyle
+                ? Color.Lerp(MinimalTechUI.Border, MinimalTechUI.Accent, glow * .45f)
+                : new Color(.22f,.8f,.91f,glow*.7f);
             float scale=active&&pressed?.975f:active&&(hovered||selected)?1.012f:1;
             transform.localScale=Vector3.Lerp(transform.localScale,Vector3.one*scale,1-Mathf.Exp(-22*Time.unscaledDeltaTime));
         }

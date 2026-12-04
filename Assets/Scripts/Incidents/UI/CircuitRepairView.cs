@@ -8,6 +8,8 @@ using CyberDefense.UI;
 // Local 5x5 Circuit Repair view inside RoleTerminalUI. Never grants victory locally.
 public sealed class CircuitRepairView : MonoBehaviour
 {
+    private MinigameGuide contextGuide;
+    private readonly RectTransform[] selectionFrames = new RectTransform[CircuitRepairRules.CellCount];
     public static event Action<string> OnSfxCue;
 
     private CooperativeIncident mission;
@@ -56,7 +58,7 @@ public sealed class CircuitRepairView : MonoBehaviour
             FieldUI.Icon(transform, "connection", .035f, .88f, .09f, .98f, FieldUI.Cyan);
 
         FieldUI.Text(transform, "Circuit title", "CIRCUIT REPAIR // CIRCUITO 5x5", 26, .105f, .89f, .66f, .98f, CyberPalette.Cyan, true).alignment = TextAlignmentOptions.Center;
-        statusLabel = FieldUI.Text(transform, "Circuit status", "", 21, .66f, .89f, .96f, .98f, CyberPalette.White, true);
+        statusLabel = FieldUI.Text(transform, "Circuit status", "", 21, .66f, .89f, .90f, .98f, CyberPalette.White, true);
         statusLabel.alignment = TextAlignmentOptions.Center;
 
         var boardContainer = FieldUI.Panel(transform, "Circuit 5x5 container", .035f, .14f, .66f, .865f, FieldUI.Hex("07131B"));
@@ -88,6 +90,8 @@ public sealed class CircuitRepairView : MonoBehaviour
 
             var btn = FieldUI.Button(grid.transform, "Cell " + i, "", minX, minY, maxX, maxY, () => OnCellClicked(idx));
             cellButtons[i] = btn;
+            selectionFrames[i] = MinigameGuide.CreateFrame(btn.transform, "Selected perimeter", MinimalTechUI.Accent, 2.5f);
+            selectionFrames[i].gameObject.SetActive(false);
             var btnTxt = btn.GetComponentInChildren<TMP_Text>();
             if (btnTxt != null) btnTxt.gameObject.SetActive(false);
             AddHover(btn.gameObject, idx);
@@ -147,6 +151,7 @@ public sealed class CircuitRepairView : MonoBehaviour
             badge.fontStyle = FontStyles.Bold;
             badge.raycastTarget = false;
             cellBadges[i] = badge;
+            selectionFrames[i].SetAsLastSibling();
         }
 
         if (art != null && art.crIconLaurelGreen != null)
@@ -161,7 +166,7 @@ public sealed class CircuitRepairView : MonoBehaviour
             MinigameUiFx.ApplySprite(side, art.panelTechB, new Color(0.7f, 0.95f, 0.95f, 0.9f), true);
 
         FieldUI.Text(side.transform, "Circuit objective",
-            "REPARA EL CIRCUITO\nHaz clic en una pieza para girarla 90°.\nConecta la fuente (F) con los 3 destinos (D) sin extremos abiertos.",
+            "Gira las piezas y restaura la energía.\nCLIC · Girar 90°",
             18, .07f, .64f, .93f, .95f, CyberPalette.White);
 
         // Progress bar
@@ -186,6 +191,8 @@ public sealed class CircuitRepairView : MonoBehaviour
 
         feedback = FieldUI.Text(transform, "Circuit feedback", "", 21, .035f, .02f, .965f, .12f, CyberPalette.White);
         feedback.alignment = TextAlignmentOptions.MidlineLeft;
+        contextGuide = FieldUI.AddHelp(transform);
+        contextGuide.Configure(new Vector4(.68f,.64f,.965f,.855f), new[] { (RectTransform)startButton.transform, gridRt, (RectTransform)checkButton.transform }, new[] { "Inicia el circuito", "Gira y conecta F con 3 D", "Cierra extremos y comprueba" }, side.transform.Find("Circuit objective").GetComponent<TMP_Text>());
     }
 
     private void AddHover(GameObject go, int idx)
@@ -340,6 +347,7 @@ public sealed class CircuitRepairView : MonoBehaviour
             current.CircuitState == CircuitRepairState.Idle ? (near ? "Pulsa INICIAR para reparar el circuito." : "Acércate a tu consola de administrador.") :
             current.CircuitState == CircuitRepairState.Complete ? "Circuito 5x5 restaurado." :
             (lastEval.IsSolved ? "Circuito completo. Pulsa COMPROBAR CIRCUITO para validar." : "Gira las piezas hasta energizar todos los destinos sin fugas.");
+        contextGuide.Observe(current.CircuitValidated ? 3 : current.CircuitLastDests > 0 ? 2 : current.CircuitState == CircuitRepairState.Active ? 1 : 0, role == RoleType.Admin);
     }
 
     private void OnCellClicked(int index)
@@ -378,6 +386,7 @@ public sealed class CircuitRepairView : MonoBehaviour
         for (int i = 0; i < CircuitRepairRules.CellCount; i++)
         {
             cellButtons[i].interactable = canEdit;
+            selectionFrames[i].gameObject.SetActive(board != null && selectedCell == i && !complete);
             if (board == null)
             {
                 if (cellTileImages[i] != null) { cellTileImages[i].sprite = art != null ? art.GetCircuitTile(0, 0) : null; cellTileImages[i].color = new Color(0.5f, 0.6f, 0.7f, 0.4f); }
@@ -397,8 +406,7 @@ public sealed class CircuitRepairView : MonoBehaviour
             int shapeIdx = GetShapeIndex(board, i);
             int stateIdx = complete ? 3 :
                 (errFlash && powered && HasOpenEnd(i)) ? 4 :
-                powered ? 2 :
-                selectedCell == i ? 1 : 0;
+                powered ? 2 : 0;
 
             Sprite tileSprite = art != null ? art.GetCircuitTile(shapeIdx, stateIdx) : null;
             if (cellTileImages[i] != null && tileSprite != null)
@@ -427,13 +435,7 @@ public sealed class CircuitRepairView : MonoBehaviour
 
             if (cellOverlayImages[i] != null && art != null)
             {
-                if (selectedCell == i && !complete && art.crFrameCyan != null)
-                {
-                    cellOverlayImages[i].enabled = true;
-                    cellOverlayImages[i].sprite = art.crFrameCyan;
-                    cellOverlayImages[i].color = CyberPalette.Cyan;
-                }
-                else if (errFlash && powered && HasOpenEnd(i) && art.crFrameRed != null)
+                if (errFlash && powered && HasOpenEnd(i) && art.crFrameRed != null)
                 {
                     cellOverlayImages[i].enabled = true;
                     cellOverlayImages[i].sprite = art.crFrameRed;

@@ -215,7 +215,7 @@ public partial class RoleTerminalUI : MonoBehaviour
             currentSkin = nextSkin; panel.GetComponent<Image>().color = currentSkin.panelBackground;
             title.color = progress.color = currentSkin.titleColor;
         }
-        string objective = m.IsPhishing && m.Phase == MissionPhase.Active && MyRole == RoleType.Admin && m.RoutingAvailable ? (m.CurrentStep < 2 ? "Completa las 5 fases de Network Routing." : "Completa Network Routing y contiene el riesgo.") : m.IsPhishing && m.Phase == MissionPhase.Active && MyRole == RoleType.Admin && m.CircuitAvailable ? (m.CurrentStep < 2 ? "Restaura el circuito 5x5 en Circuit Repair." : "Completa Circuit Repair y contiene el riesgo.") : m.IsPhishing && m.CurrentStep == 1 && !m.TraceNodeLocated ? (MyRole == RoleType.Pentester ? "Rastrea el enlace malicioso en Signal Trace." : "Prepara la revisión del reporte del Pentester.") : m.ParallelSqlMode ? ParallelObjective(m, MyRole) : m.TryGetStep(out var active) ? active.objective : "Mision resuelta";
+        string objective = m.IsPhishing && m.Phase == MissionPhase.Active && MyRole == RoleType.Admin && m.RoutingAvailable ? (m.CurrentStep < 2 ? "Completa las 3 fases de Network Routing." : "Completa Network Routing y contiene el riesgo.") : m.IsPhishing && m.Phase == MissionPhase.Active && MyRole == RoleType.Admin && m.CircuitAvailable ? (m.CurrentStep < 2 ? "Restaura el circuito 5x5 en Circuit Repair." : "Completa Circuit Repair y contiene el riesgo.") : m.IsPhishing && m.CurrentStep == 1 && !m.TraceNodeLocated ? (MyRole == RoleType.Pentester ? "Rastrea el enlace malicioso en Signal Trace." : "Prepara la revisión del reporte del Pentester.") : m.ParallelSqlMode ? ParallelObjective(m, MyRole) : m.TryGetStep(out var active) ? active.objective : "Mision resuelta";
         string clock = TimeSpan.FromSeconds(m.Elapsed).ToString(@"mm\:ss");
         m.IsNear(m.Runner.LocalPlayer, MyRole, out float distance);
         string location = float.IsInfinity(distance) ? "Estacion no disponible" : $"{(MyRole == RoleType.Pentester ? m.Definition.serverId : "PC ADMIN")} a {distance:0.0} m";
@@ -345,6 +345,7 @@ public partial class RoleTerminalUI : MonoBehaviour
     }
     private void Tutorial(CooperativeIncident m)
     {
+        Details();
         string[] pages = m.IsPhishing ? new[] {
             "SEGUNDO INCIDENTE: PHISHING\nEste ejercicio es simulado. No abras enlaces reales ni introduzcas contrasenas.",
             "PENTESTER / ATACANTE AUTORIZADO\nAnaliza remitente, urgencia y dominio. Comunica al defensor un diagnostico basado en lo observado.",
@@ -373,6 +374,7 @@ public partial class RoleTerminalUI : MonoBehaviour
     }
     private void Overview(CooperativeIncident m)
     {
+        Details();
         if (m.Phase == MissionPhase.Tutorial) { body.text = "Explora antes de iniciar. Abre la pestana TUTORIAL y confirma preparado cuando termines."; return; }
         if (!m.TryGetStep(out var stepData)) { body.text = "Esperando al equipo..."; return; }
         if (m.ParallelSqlMode && MyRole == RoleType.Admin && m.CurrentStep == 6)
@@ -434,12 +436,13 @@ public partial class RoleTerminalUI : MonoBehaviour
         if (MyRole == RoleType.Pentester && m.CurrentStep == 2)
         {
             showForm = true;
-            Label(fields[0], "Diagnostico: " + (diagnosis < 0 ? "elige una opcion" : TicketRules.DiagnosisName(diagnosis)));
-            Label(fields[1], "Gravedad: " + (severity < 0 ? "elige una opcion" : TicketRules.SeverityName(severity)));
-            Label(fields[2], "Sugerencia: " + (recommendation < 0 ? "elige una opcion" : TicketRules.RecommendationName(recommendation)));
-            Label(fields[3], "Servicio: " + (system < 0 ? "elige una opcion" : system == 0 ? "Portal de matriculas" : "Correo"));
+            Label(fields[0], "DIAGNÓSTICO\n" + (diagnosis < 0 ? "elige una opcion" : TicketRules.DiagnosisName(diagnosis)));
+            Label(fields[1], "PRIORIDAD\n" + (severity < 0 ? "elige una opcion" : TicketRules.SeverityName(severity)));
+            Label(fields[2], "RECOMENDACIÓN\n" + (recommendation < 0 ? "elige una opcion" : TicketRules.RecommendationName(recommendation)));
+            Label(fields[3], "SERVICIO\n" + (system < 0 ? "elige una opcion" : system == 0 ? "Portal de matriculas" : "Correo"));
             for(int i=0;i<4;i++) Label(evidence[i], ((evidenceMask & 1<<i)!=0 ? "[X] " : "[ ] ")+evidenceLabels[i]);
-            Primary("Enviar ticket", () => m.SendTicket(diagnosis,evidenceMask,severity,recommendation,system,comment.text), TicketRules.IsValid(diagnosis,evidenceMask,severity,recommendation,system));
+            RefreshDraftSelection();
+            Primary("ENVIAR AL ADMIN", () => m.SendTicket(diagnosis,evidenceMask,severity,recommendation,system,comment.text), TicketRules.IsValid(diagnosis,evidenceMask,severity,recommendation,system));
             if(m.TicketState == TicketStatus.Returned) error.text = "Ticket devuelto: corrige sus campos y vuelve a enviarlo.";
             return;
         }
@@ -462,13 +465,30 @@ public partial class RoleTerminalUI : MonoBehaviour
         for(int i=0;i<4;i++) if((t.EvidenceMask & 1<<i)!=0) body.text += "• " + evidenceLabels[i]+"\n";
         body.text += "\nREGISTROS ADJUNTOS\n" + m.Definition.evidence;
         if(MyRole == RoleType.Admin && m.CurrentStep==3 && m.TicketState==TicketStatus.Submitted)
-        { Primary("Aceptar reporte", () => m.ReviewTicket(true)); Secondary("Solicitar correccion", () => m.ReviewTicket(false)); }
+        { Primary("ACEPTAR TICKET", () => m.ReviewTicket(true)); Secondary("RECHAZAR", () => m.ReviewTicket(false)); }
         else if(MyRole == RoleType.Admin && m.TicketState==TicketStatus.Accepted) Primary("Abrir operaciones",()=>page=0);
     }
+    private void RefreshDraftSelection()
+    {
+        int[] choices = { diagnosis, severity, recommendation, system };
+        for (int i = 0; i < fields.Length; i++)
+        {
+            var colors = fields[i].colors;
+            colors.normalColor = choices[i] >= 0 ? MinimalTechUI.Border : MinimalTechUI.Background;
+            colors.selectedColor = colors.normalColor;
+            fields[i].colors = colors;
+            fields[i].GetComponentInChildren<TMP_Text>().color = choices[i] >= 0 ? MinimalTechUI.Text : MinimalTechUI.Secondary;
+            var evidenceColors = evidence[i].colors;
+            evidenceColors.normalColor = (evidenceMask & (1 << i)) != 0 ? MinimalTechUI.Border : MinimalTechUI.Background;
+            evidenceColors.selectedColor = evidenceColors.normalColor;
+            evidence[i].colors = evidenceColors;
+        }
+    }
+
     private void History(CooperativeIncident m)
     {
-        showReport=true; Details();
-        body.text = m.TechnicalSummary()+"\n\nCRONOLOGIA\n"+m.Journal();
+        showReport=false; Details();
+        body.text = showDetails ? m.TechnicalSummary()+"\n\nCRONOLOGIA\n"+m.Journal() : CompactTimeline(m);
         if (m.Finished)
         {
             Primary("Volver al menu", () => { MissionExitReport.Dismiss(); FusionConnection.Instance.ReturnToMenu(); });
@@ -482,6 +502,22 @@ public partial class RoleTerminalUI : MonoBehaviour
             }
         }
     }
+    private static string CompactTimeline(CooperativeIncident mission)
+    {
+        var text = new System.Text.StringBuilder();
+        text.AppendLine("HISTORIAL · " + PhaseName(mission.Phase));
+        for (int i = Mathf.Max(0, mission.RecordCount - mission.Records.Length); i < mission.RecordCount; i++)
+        {
+            var record = mission.Records[i % mission.Records.Length];
+            string icon = record.Points < 0 ? "[!]" : record.Points > 0 ? "[+]" : "[·]";
+            string message = record.Detail.ToString();
+            if (message.Length > 100) message = message.Substring(0, 97) + "...";
+            text.AppendLine($"{icon} {System.TimeSpan.FromSeconds(record.Seconds):mm\\:ss} · {record.Role} · {message}");
+        }
+        if (mission.RecordCount == 0) text.AppendLine("Esperando el primer evento.");
+        return text.ToString();
+    }
+
     private void Details() { visibleControls.Add(detailsButton.gameObject); Label(detailsButton,showDetails?"Ocultar detalles":"Ver detalles"); }
     private void Primary(string label, Action action, bool enabled=true) { visibleControls.Add(primary.gameObject); Label(primary,label); primary.interactable=enabled; primaryAction=action; }
     private void Secondary(string label, Action action) { visibleControls.Add(secondary.gameObject); Label(secondary,label); secondary.interactable=true; secondaryAction=action; }
@@ -519,7 +555,7 @@ public partial class RoleTerminalUI : MonoBehaviour
     private Button Button(Transform parent,string label,float x,float y,float w,float h,Action action)
     { var b=UIFactory.CreateButton(label,parent,label,new Vector2(x,y),new Vector2(x+w,y+h),currentSkin.buttonPrimary,currentSkin); b.onClick.AddListener(()=>{localNotice=null; action(); PlayUiBeep(.20f, 1f);}); return b; }
     private TMP_Text Text(Transform parent,string text,float x,float y,float w,float h,float size=22)
-    { var t=UIFactory.CreateText("Text",parent,text,size,new Vector2(x,y),new Vector2(x+w,y+h),TextAlignmentOptions.TopLeft,currentSkin.bodyColor,currentSkin); t.richText=false;t.raycastTarget=false;var f=Resources.Load<TMP_FontAsset>("FieldTerminalMono");if(f!=null)t.font=f;t.margin=new Vector4(5f,3f,5f,3f);return t; }
+    { var t=UIFactory.CreateText("Text",parent,text,size,new Vector2(x,y),new Vector2(x+w,y+h),TextAlignmentOptions.TopLeft,currentSkin.bodyColor,currentSkin); t.richText=false;t.raycastTarget=false;t.font=MinimalTechUI.Font;t.margin=new Vector4(5f,3f,5f,3f);return t; }
     private TMP_InputField Input(Transform parent,float x,float y,float w,float h,string placeholder,int limit)
     {
         var go=UIFactory.CreatePanel("Input",parent,new Vector2(x,y),new Vector2(x+w,y+h),new Color(.07f,.12f,.16f),0,currentSkin);
@@ -543,15 +579,14 @@ public partial class RoleTerminalUI : MonoBehaviour
             new Vector2(.08f, .94f), new Vector2(.72f, .995f),
             new Color(.03f, .18f, .15f, .96f), 0, currentSkin);
         var image = banner.GetComponent<Image>();
-        var art = CyberDefense.UI.MinigameArtCatalog.Load();
-        if (art != null && art.cardGreen != null)
-            CyberDefense.UI.MinigameUiFx.ApplySprite(banner, art.cardGreen, Color.white, true);
+        MinimalTechUI.Solid(image, MinimalTechUI.Surface);
         image.raycastTarget = false;
         completionText = FieldUI.Text(banner.transform, "Completion message", "", 25, .04f, .08f, .96f, .92f);
         completionText.textWrappingMode = TextWrappingModes.NoWrap;
         completionText.fontStyle = FontStyles.Bold;
         completionText.alignment = TextAlignmentOptions.Center;
-        completionText.color = FieldUI.White;
+        completionText.color = MinimalTechUI.Success;
+        completionText.font = MinimalTechUI.Font;
         completionText.raycastTarget = false;
         completionGroup = banner.AddComponent<CanvasGroup>();
         completionGroup.blocksRaycasts = false;
@@ -578,7 +613,7 @@ public partial class RoleTerminalUI : MonoBehaviour
         {
             pendingCompletion = previous.minigame.kind == MinigameKind.BruteForce ? "ACCESO RESTAURADO" :
                 previous.minigame.kind == MinigameKind.Memory ? "SECUENCIA VALIDADA" :
-                mission.IsPhishing ? "ANÁLISIS CONFIRMADO" : "DIAGNÓSTICO VALIDADO";
+                mission.IsPhishing ? "ANÁLISIS CONFIRMADO" : "EVIDENCIA VALIDADA";
         }
         completionStep = mission.CurrentStep;
         bool ip = mission.TrackerState == IpTrackerPhase.Granted;
@@ -586,9 +621,9 @@ public partial class RoleTerminalUI : MonoBehaviour
         bool routing = mission.RoutingValidated;
         bool circuit = mission.CircuitValidated;
         if (ip && !completionIp) pendingCompletion = "ACCESO RESTAURADO";
-        if (trace && !completionTrace) pendingCompletion = "TRAZADO CORRECTO";
-        if (routing && !completionRouting) pendingCompletion = "CONEXIÓN VALIDADA";
-        if (circuit && !completionCircuit) pendingCompletion = "CIRCUITO RESTAURADO";
+        if (trace && !completionTrace) pendingCompletion = "RASTREO COMPLETADO";
+        if (routing && !completionRouting) pendingCompletion = "CONEXIONES RESTAURADAS";
+        if (circuit && !completionCircuit) pendingCompletion = "CIRCUITO REPARADO";
         completionIp = ip;
         completionTrace = trace;
         completionRouting = routing;
@@ -660,18 +695,30 @@ public partial class RoleTerminalUI : MonoBehaviour
         var fill=UIFactory.CreatePanel("Fill",bar.transform,Vector2.zero,Vector2.one,currentSkin.titleColor,0,currentSkin);progress=fill.GetComponent<Image>();
         progressLabel=Text(bar.transform,"",.01f,0,.98f,1,18);progressLabel.alignment=TextAlignmentOptions.Center;FieldUI.FitText(progressLabel,18,15);
         form=UIFactory.CreatePanel("Ticket draft",panel.transform,new Vector2(.04f,.28f),new Vector2(.96f,.83f),currentSkin.panelBackground,0,currentSkin);
-        Text(form.transform,"DIAGNOSTICO • pulsa para elegir",0,.88f,.48f,.1f,22);
-        Text(form.transform,"EVIDENCIAS • seleccion multiple",.51f,.88f,.49f,.1f,22);
-        for(int i=0;i<4;i++){int idx=i;fields[i]=Button(form.transform,"",0,.67f-i*.18f,.48f,.16f,()=>{if(idx==0)diagnosis=(diagnosis+1)%3;else if(idx==1)severity=(severity+1)%3;else if(idx==2)recommendation=(recommendation+1)%3;else system=(system+1)%2;});
-            evidence[i]=Button(form.transform,"",.51f,.67f-i*.15f,.49f,.13f,()=>evidenceMask^=1<<idx);}
+        Text(form.transform,"TU DIAGNÓSTICO · elige cada decisión",.02f,.87f,.55f,.11f,23);
+        Text(form.transform,"EVIDENCIAS · selección múltiple",.60f,.87f,.38f,.11f,23);
+        for (int i = 0; i < 4; i++)
+        {
+            int idx = i;
+            float x = .02f + (i % 2) * .285f;
+            float y = .48f - (i / 2) * .32f;
+            fields[i] = Button(form.transform, "", x, y, .265f, .29f, () =>
+            {
+                if (idx == 0) diagnosis = (diagnosis + 1) % 3;
+                else if (idx == 1) severity = (severity + 1) % 3;
+                else if (idx == 2) recommendation = (recommendation + 1) % 3;
+                else system = (system + 1) % 2;
+            });
+            evidence[i] = Button(form.transform, "", .60f, .66f - i * .18f, .38f, .15f, () => evidenceMask ^= 1 << idx);
+        }
         CyberDefense.Tutorial.TutorialTargetRegistry.RegisterUi("TICKET_FIELD_DIAGNOSIS",fields[0].GetComponent<RectTransform>());
         CyberDefense.Tutorial.TutorialTargetRegistry.RegisterUi("TICKET_FIELD_SEVERITY",fields[1].GetComponent<RectTransform>());
         CyberDefense.Tutorial.TutorialTargetRegistry.RegisterUi("TICKET_FIELD_RECOMMENDATION",fields[2].GetComponent<RectTransform>());
         CyberDefense.Tutorial.TutorialTargetRegistry.RegisterUi("TICKET_FIELD_SYSTEM",fields[3].GetComponent<RectTransform>());
         var evidenceGroup=new GameObject("TicketEvidenceGroup",typeof(RectTransform));evidenceGroup.transform.SetParent(form.transform,false);
-        var egr=evidenceGroup.GetComponent<RectTransform>();egr.anchorMin=new Vector2(.51f,.21f);egr.anchorMax=new Vector2(1f,.81f);egr.offsetMin=egr.offsetMax=Vector2.zero;
+        var egr=evidenceGroup.GetComponent<RectTransform>();egr.anchorMin=new Vector2(.60f,.12f);egr.anchorMax=new Vector2(.98f,.81f);egr.offsetMin=egr.offsetMax=Vector2.zero;
         CyberDefense.Tutorial.TutorialTargetRegistry.RegisterUi("TICKET_EVIDENCES",egr);
-        comment=Input(form.transform,.51f,.02f,.49f,.16f,"Comentario opcional",128);
+        comment=Input(form.transform,.02f,.015f,.55f,.105f,"Comentario opcional",128);
         CyberDefense.Tutorial.TutorialTargetRegistry.RegisterUi("TICKET_COMMENT_INPUT",comment.GetComponent<RectTransform>());
         panel.SetActive(false);
         var memoryRoot = new GameObject("Phishing Memory", typeof(RectTransform));

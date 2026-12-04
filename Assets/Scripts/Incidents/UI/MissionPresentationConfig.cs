@@ -4,6 +4,8 @@ using UnityEngine.Audio;
 [CreateAssetMenu(menuName = "CyberDefense/Mission presentation")]
 public class MissionPresentationConfig : ScriptableObject
 {
+    [Header("Tablet typography")]
+    public TMPro.TMP_FontAsset interfaceFont;
     public GameObject tabletPrefab;
     public IncidentUISkin pentesterSkin;
     public IncidentUISkin adminSkin;
