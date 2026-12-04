@@ -1,0 +1,5 @@
+# V7.5.2 — Arte compartido de los otros cinco minijuegos
+
+Antigravity conectó SharedUI con Brute Force, SQL Diagnosis, Phishing Inspection, IP Tracker y Simón Dice. Brute Force usa paneles, franja cian y scanline; SQL Diagnosis, icono de base de datos y paneles; Phishing Inspection, tarjetas y iconos de evidencias; IP Tracker, tarjeta de objetivo, matriz y panel informativo; Simón Dice, panel tecnológico e icono de chip. Estas vistas mantienen sus reglas y usan los controles y animaciones previos además del arte nuevo.
+
+Codex comprobó las referencias de código y el catálogo. No alteró reglas ni hizo una segunda integración de sprites. La identidad visual compartida está implementada en código, pero no se puede calificar de aprobada sin verla en el Game View de la tablet física. Revisar contraste de textos, tamaño táctil, scanlines, superposición de iconos y lectura a 1280×720, 1366×768 y 1920×1080.

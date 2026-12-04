@@ -2,6 +2,7 @@ using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using CyberDefense.UI;
 // Pattern selection is translated to the existing evidence mask; Fusion judges the answer.
 public class SqlDiagnosisView : MonoBehaviour
 {
@@ -29,14 +30,17 @@ public class SqlDiagnosisView : MonoBehaviour
     void UpdateCounter(){if(counter==null)return;int n=Count();counter.text="EVIDENCIAS MARCADAS: "+n+"/"+Required;counter.color=n==Required?FieldUI.Green:n>Required?FieldUI.Red:FieldUI.Cyan;}
     public void Build(Action openReport)
     {
-        report=openReport;FieldUI.Panel(transform,"Pattern background",0,0,1,1,FieldUI.Bg);
-        FieldUI.Text(transform,"Title","PATTERN SCAN / SQL INJECTION",30,.035f,.90f,.72f,.99f,FieldUI.Cyan,true);
+        report=openReport;var sharedArt=MinigameArtCatalog.Load();FieldUI.Panel(transform,"Pattern background",0,0,1,1,CyberPalette.DarkBg);MinigameUiFx.AddScanlineOverlay(transform,sharedArt,0.05f);
+        if(sharedArt!=null&&sharedArt.iconDatabase!=null)MinigameUiFx.IconSprite(transform,"SqlIcon",sharedArt.iconDatabase,.035f,.905f,.078f,.98f,CyberPalette.Cyan);
+        FieldUI.Text(transform,"Title","PATTERN SCAN / SQL INJECTION",30,sharedArt!=null&&sharedArt.iconDatabase!=null?.088f:.035f,.90f,.72f,.99f,FieldUI.Cyan,true);
         timer=FieldUI.Text(transform,"Clock","",20,.73f,.90f,.97f,.99f,FieldUI.Muted,true);
         FieldUI.Text(transform,"Instruction","Marca las "+Required+" filas que prueban un ataque al servidor. Toca una fila para leer su pista.",22,.035f,.80f,.97f,.90f);
         var matrix=FieldUI.Panel(transform,"Character matrix",.035f,.20f,.59f,.78f,FieldUI.Hex("080F14"));
+        if(sharedArt!=null&&sharedArt.panelTechA!=null)MinigameUiFx.ApplySprite(matrix,sharedArt.panelTechA,new Color(.75f,.95f,.95f,.9f),true);
         for(int r=0;r<6;r++)for(int c=0;c<8;c++){int row=r,index=r*8+c;float x=c/8f,y=1-(r+1)/6f;cells[index]=FieldUI.Button(matrix.transform,"Pattern cell "+index,rows[r][c].ToString(),x+.004f,y+.008f,x+.121f,y+.158f,()=>{rowMask^=1<<row;clue.text="FILA "+(row+1)+" · "+meanings[row]+((rowMask&(1<<row))!=0?"\n[MARCADA]":"\n[SIN MARCAR]");UpdateCounter();});var t=cells[index].GetComponentInChildren<TMP_Text>();t.font=Resources.Load<TMP_FontAsset>("FieldTerminalMono")??t.font;t.fontSizeMax=28;}
         var info=FieldUI.Panel(transform,"Evidence clue",.62f,.20f,.97f,.78f);
-        FieldUI.Icon(info.transform,"scan",.05f,.75f,.21f,.95f);FieldUI.Text(info.transform,"Heading","PISTA DE LA FILA",23,.25f,.76f,.95f,.95f,FieldUI.Cyan,true);
+        if(sharedArt!=null&&sharedArt.cardCyan!=null)MinigameUiFx.ApplySprite(info,sharedArt.cardCyan,new Color(.75f,.95f,1f,.9f),true);
+        if(sharedArt!=null&&sharedArt.iconDocument!=null)MinigameUiFx.IconSprite(info.transform,"DocIcon",sharedArt.iconDocument,.05f,.76f,.20f,.94f,CyberPalette.Cyan);else FieldUI.Icon(info.transform,"scan",.05f,.75f,.21f,.95f);FieldUI.Text(info.transform,"Heading","PISTA DE LA FILA",23,.25f,.76f,.95f,.95f,FieldUI.Cyan,true);
         clue=FieldUI.Text(info.transform,"Clue","Toca una fila para leer su pista. Marca solo las filas que demuestran un ataque.",22,.06f,.35f,.94f,.73f);
         counter=FieldUI.Text(info.transform,"Evidence counter","",22,.06f,.21f,.94f,.33f,FieldUI.Cyan,true);
         FieldUI.Text(info.transform,"Target","Servidor afectado: SRV-01",21,.06f,.05f,.94f,.19f,FieldUI.Cyan);

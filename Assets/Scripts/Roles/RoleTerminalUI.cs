@@ -29,6 +29,12 @@ public partial class RoleTerminalUI : MonoBehaviour
         EventSystem.current.currentSelectedGameObject.TryGetComponent<TMP_InputField>(out var field) && field.isFocused;
     private GameObject panel, form, bodyViewport;
     private GameObject ipRoot;
+    private GameObject traceRoot;
+    private GameObject routingRoot;
+    private GameObject circuitRoot;
+    private SignalTraceView traceView;
+    private NetworkRoutingView routingView;
+    private CircuitRepairView circuitView;
     private IpTrackerView ipTrackerView;
     private PhishingMemoryView memoryView;
     private BruteForceView bruteView;
@@ -56,7 +62,7 @@ public partial class RoleTerminalUI : MonoBehaviour
     private Button[] tabs = new Button[4];
     private int displayedPage = -1;
     private MinigameSelection selection = new MinigameSelection();
-    private int page, revision = -1, currentIncident = -1, step = -1, diagnosis = -1, severity = -1, recommendation = -1, system = -1, evidenceMask;
+    private int page, revision = -1, currentIncident = -1, step = -1, diagnosis = -1, severity = -1, recommendation = -1, system = -1, evidenceMask, verifyServiceChoice = -1;
     private bool visible, pointer, pc;
     private float blend, toastUntil;
     private int tutorialPage;
@@ -81,6 +87,8 @@ public partial class RoleTerminalUI : MonoBehaviour
         scannerSound = gameObject.AddComponent<AudioSource>(); scannerSound.playOnAwake = false; scannerSound.spatialBlend = 0; scannerSound.loop = true; scannerSound.outputAudioMixerGroup = sfxGroup;
         BruteForceView.OnSfxCue += PlayMinigameSfx;
         PhishingMemoryView.OnSfxCue += PlayMinigameSfx;
+        NetworkRoutingView.OnSfxCue += PlayMinigameSfx;
+        CircuitRepairView.OnSfxCue += PlayMinigameSfx;
         gameObject.AddComponent<MissionWorldPresentation>();
     }
     private void PlayUiBeep(float volume = .22f, float pitch = 1f)
@@ -95,12 +103,13 @@ public partial class RoleTerminalUI : MonoBehaviour
     private void PlayMinigameSfx(string cue)
     {
         if (sound == null || config == null) return;
-        if (cue == "select") { PlayUiBeep(.20f, 1f); return; }
+        if (cue == "select" || cue == "disconnect") { PlayUiBeep(cue == "disconnect" ? .18f : .20f, cue == "disconnect" ? .82f : 1f); return; }
+        if (cue == "reset") { PlayUiBeep(.22f, .9f); return; }
         AudioClip clip = cue == "error"
             ? (config.alert != null ? config.alert : config.notification)
-            : (cue == "hit" || cue == "win" ? (config.notification != null ? config.notification : config.click) : config.click);
+            : (cue == "hit" || cue == "win" || cue == "connect" || cue == "dest" ? (config.notification != null ? config.notification : config.click) : config.click);
         if (clip == null) return;
-        sound.pitch = cue == "error" ? .95f : cue == "win" ? 1.22f : cue == "hit" ? 1.12f : 1.15f;
+        sound.pitch = cue == "error" ? .95f : cue == "win" ? 1.22f : cue == "dest" ? 1.18f : cue == "hit" || cue == "connect" ? 1.12f : 1.15f;
         sound.PlayOneShot(clip, cue == "timer" ? .16f : cue == "error" ? .30f : cue == "win" ? .36f : .26f);
     }
     private RoleType MyRole => roleManager != null && roleManager.IsOnline ? roleManager.LocalRole : RoleType.SinAsignar;
@@ -109,7 +118,7 @@ public partial class RoleTerminalUI : MonoBehaviour
     {
         if (instance == null || instance.Mission == null || !instance.Mission.IsOnline || IsTyping || CyberDefense.UI.HeatSessionUI.IsPaused) return;
         if (MissionWorldPresentation.TryTarget(out _,out _))
-        { instance.pc = true; instance.page = instance.Mission.Phase == MissionPhase.Tutorial ? 3 : instance.MyRole == RoleType.Admin ? 1 : 0; instance.Open(true); }
+        { instance.pc = true; instance.page = instance.Mission.Phase == MissionPhase.Tutorial ? 3 : instance.MyRole == RoleType.Admin && !instance.Mission.ParallelSqlMode ? 1 : 0; instance.Open(true); }
     }
     public static bool ConsumeEscape()
     {
@@ -125,6 +134,7 @@ public partial class RoleTerminalUI : MonoBehaviour
     private void Open(bool value)
     {
         bool wasOpen = visible;
+        if (wasOpen && !value && traceView != null) traceView.Leave();
         visible = value; pointer = value;
         if (!value) { pc = false; if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null); }
         if (wasOpen != value && sound != null && config != null)
@@ -147,6 +157,8 @@ public partial class RoleTerminalUI : MonoBehaviour
         SetGameCanvasHidden(false);
         BruteForceView.OnSfxCue -= PlayMinigameSfx;
         PhishingMemoryView.OnSfxCue -= PlayMinigameSfx;
+        NetworkRoutingView.OnSfxCue -= PlayMinigameSfx;
+        CircuitRepairView.OnSfxCue -= PlayMinigameSfx;
         if (subscribed != null) subscribed.EventPresented -= OnEvent;
         if (panel != null) Destroy(panel);
         if (instance == this) instance = null;
@@ -176,7 +188,7 @@ public partial class RoleTerminalUI : MonoBehaviour
         { if (subscribed != null) subscribed.EventPresented -= OnEvent; subscribed = m; subscribed.EventPresented += OnEvent; }
         if (currentIncident != m.IncidentNumber)
         { currentIncident = m.IncidentNumber; page = 0; tutorialPage = 0; evidenceMask = 0; diagnosis = severity = recommendation = system = -1; comment.text = ""; identifier.text = ""; localNotice = null; }
-        if (step != m.CurrentStep) { step = m.CurrentStep; selection.Clear(); }
+        if (step != m.CurrentStep) { step = m.CurrentStep; selection.Clear(); verifyServiceChoice = -1; }
         revision = m.Revision;
         bool paused = CyberDefense.UI.HeatSessionUI.IsPaused;
         if (!paused && !IsTyping && Keyboard.current != null)
@@ -195,6 +207,7 @@ public partial class RoleTerminalUI : MonoBehaviour
             if (scanning && !scannerSound.isPlaying) { scannerSound.clip = config.scannerLoop; scannerSound.volume = .22f; scannerSound.Play(); }
             else if (!scanning && scannerSound.isPlaying) scannerSound.Stop();
         }
+        TrackCompletion(m);
         PublishTablet(); Animate();
         var nextSkin = MyRole == RoleType.Admin ? config.adminSkin : config.pentesterSkin;
         if (nextSkin != null && nextSkin != currentSkin)
@@ -202,7 +215,7 @@ public partial class RoleTerminalUI : MonoBehaviour
             currentSkin = nextSkin; panel.GetComponent<Image>().color = currentSkin.panelBackground;
             title.color = progress.color = currentSkin.titleColor;
         }
-        string objective = m.TryGetStep(out var active) ? active.objective : "Mision resuelta";
+        string objective = m.IsPhishing && m.Phase == MissionPhase.Active && MyRole == RoleType.Admin && m.RoutingAvailable ? (m.CurrentStep < 2 ? "Completa las 5 fases de Network Routing." : "Completa Network Routing y contiene el riesgo.") : m.IsPhishing && m.Phase == MissionPhase.Active && MyRole == RoleType.Admin && m.CircuitAvailable ? (m.CurrentStep < 2 ? "Restaura el circuito 5x5 en Circuit Repair." : "Completa Circuit Repair y contiene el riesgo.") : m.IsPhishing && m.CurrentStep == 1 && !m.TraceNodeLocated ? (MyRole == RoleType.Pentester ? "Rastrea el enlace malicioso en Signal Trace." : "Prepara la revisión del reporte del Pentester.") : m.ParallelSqlMode ? ParallelObjective(m, MyRole) : m.TryGetStep(out var active) ? active.objective : "Mision resuelta";
         string clock = TimeSpan.FromSeconds(m.Elapsed).ToString(@"mm\:ss");
         m.IsNear(m.Runner.LocalPlayer, MyRole, out float distance);
         string location = float.IsInfinity(distance) ? "Estacion no disponible" : $"{(MyRole == RoleType.Pentester ? m.Definition.serverId : "PC ADMIN")} a {distance:0.0} m";
@@ -257,8 +270,15 @@ public partial class RoleTerminalUI : MonoBehaviour
             var r=(RectTransform)options[i].transform;
             r.anchorMin=new Vector2(.65f,.71f-i*.11f);r.anchorMax=new Vector2(.96f,.805f-i*.11f);
         }
+        bool routingVisible = page == 0 && m.RoutingAvailable && MyRole == RoleType.Admin;
+        bool circuitVisible = !routingVisible && page == 0 && m.CircuitAvailable && MyRole == RoleType.Admin;
         // IP Tracker is local presentation inside the existing tablet; authority remains CooperativeIncident.
-        bool ipVisible = page == 0 && ipTrackerView != null && ipTrackerView.ShouldShow(m, MyRole);
+        bool ipVisible = !routingVisible && !circuitVisible && page == 0 && ipTrackerView != null && ipTrackerView.ShouldShow(m, MyRole);
+        bool hideBaseControls = ipVisible || routingVisible || circuitVisible;
+        if (routingRoot != null) routingRoot.SetActive(routingVisible);
+        if (routingVisible && routingView != null) routingView.Refresh(m, MyRole);
+        if (circuitRoot != null) circuitRoot.SetActive(circuitVisible);
+        if (circuitVisible && circuitView != null) circuitView.Refresh(m, MyRole);
         if (ipRoot != null) ipRoot.SetActive(ipVisible);
         if (ipVisible)
         {
@@ -279,17 +299,18 @@ public partial class RoleTerminalUI : MonoBehaviour
         else Overview(m);
         // Apply visibility once. Disabling and re-enabling a TMP input every frame
         // deactivates editing and clears EventSystem focus on every keystroke.
-        SetVisible(form, showForm && !ipVisible); SetVisible(bodyViewport, !showForm && !ipVisible);
-        SetVisible(identifier.gameObject, showIdentifier && !ipVisible);
-        bool canAct = !m.Operating && remaining <= 0;
+        SetVisible(form, showForm && !hideBaseControls); SetVisible(bodyViewport, !showForm && !hideBaseControls);
+        SetVisible(identifier.gameObject, showIdentifier && !hideBaseControls);
+        bool adminParallelVerification = m.ParallelSqlMode && MyRole == RoleType.Admin && m.CurrentStep == 6;
+        bool canAct = adminParallelVerification || (!m.Operating && remaining <= 0);
         if (m.Phase == MissionPhase.Active) { primary.interactable &= canAct; secondary.interactable &= canAct; }
         if (m.Phase == MissionPhase.Active && !m.IsMemoryStep && !m.IsBruteForceStep && m.TryGetStep(out var stepData) && stepData.authorizedRole == MyRole && stepData.hints != null && stepData.hints.Length > 0)
         { visibleControls.Add(hint.gameObject); hint.interactable = canAct; Label(hint, $"Pista (-{m.HintCost} pts)");
             for(int i=0;i<stepData.hints.Length && i<30;i++) if(m.IsHintRevealed(i))
             { if(form.activeSelf) error.text += "\nPISTA: " + stepData.hints[i]; else body.text += "\nPISTA: " + stepData.hints[i]; } }
-        foreach (var b in options) SetVisible(b.gameObject, visibleControls.Contains(b.gameObject) && !ipVisible);
-        foreach (var b in new[] { primary, secondary, hint }) SetVisible(b.gameObject, visibleControls.Contains(b.gameObject) && !ipVisible);
-        SetVisible(detailsButton.gameObject,visibleControls.Contains(detailsButton.gameObject) && !ipVisible);
+        foreach (var b in options) SetVisible(b.gameObject, visibleControls.Contains(b.gameObject) && !hideBaseControls);
+        foreach (var b in new[] { primary, secondary, hint }) SetVisible(b.gameObject, visibleControls.Contains(b.gameObject) && !hideBaseControls);
+        SetVisible(detailsButton.gameObject,visibleControls.Contains(detailsButton.gameObject) && !hideBaseControls);
         bool hasOptions = false;
         foreach (var b in options) hasOptions |= b.gameObject.activeSelf;
         var viewport = bodyViewport.GetComponent<RectTransform>();
@@ -300,24 +321,27 @@ public partial class RoleTerminalUI : MonoBehaviour
             bodyViewport.GetComponent<ScrollRect>().verticalNormalizedPosition = 1;
             displayedPage = page;
         }
-        bool memoryVisible = !ipVisible && page == 0 && m.Phase == MissionPhase.Active && m.IsMemoryStep;
+        bool memoryVisible = !hideBaseControls && page == 0 && m.Phase == MissionPhase.Active && m.IsMemoryStep && (MyRole == RoleType.Admin || !m.ParallelSqlMode);
         memoryView.gameObject.SetActive(memoryVisible);
         if (memoryVisible) memoryView.Refresh(m, MyRole);
-        bool bruteVisible = !ipVisible && page == 0 && m.Phase == MissionPhase.Active && m.IsBruteForceStep && (m.IsPhishing || m.ServerIdentified || MyRole != RoleType.Pentester);
+        bool bruteVisible = !hideBaseControls && page == 0 && m.Phase == MissionPhase.Active && m.IsBruteForceStep && (m.IsPhishing || m.ServerIdentified || MyRole != RoleType.Pentester) && (MyRole == RoleType.Pentester || !m.ParallelSqlMode);
         bruteView.gameObject.SetActive(bruteVisible);
         if (bruteVisible) bruteView.Refresh(m, MyRole);
-        bool sqlVisible=!ipVisible && page==0 && m.Phase==MissionPhase.Active && !m.IsPhishing && (m.CurrentStep==1 || m.CurrentStep==2);
+        bool sqlVisible=!hideBaseControls && page==0 && m.Phase==MissionPhase.Active && !m.IsPhishing && (m.CurrentStep==1 || m.CurrentStep==2) && (MyRole==RoleType.Pentester || !m.ParallelSqlMode);
         sqlView.gameObject.SetActive(sqlVisible);
         if(sqlVisible) { sqlView.Refresh(m,MyRole); hint.gameObject.SetActive(false); }
-        bool mailVisible=!ipVisible && page==0&&m.Phase==MissionPhase.Active&&m.IsPhishing&&(m.CurrentStep==0||m.CurrentStep==1);
+        bool traceVisible = !hideBaseControls && page == 0 && m.TraceAvailable && MyRole == RoleType.Pentester;
+        if (traceRoot != null) traceRoot.SetActive(traceVisible);
+        if (traceVisible) { traceView.Refresh(m, MyRole); SetVisible(bodyViewport, false); }
+        bool mailVisible=!hideBaseControls && !traceVisible && page==0&&m.Phase==MissionPhase.Active&&m.IsPhishing&&(m.CurrentStep==0 || (m.CurrentStep==1 && m.TraceNodeLocated && MyRole==RoleType.Pentester));
         mailView.gameObject.SetActive(mailVisible);
         if(mailVisible){mailView.Refresh(m,MyRole);hint.gameObject.SetActive(false);}
-        reportView.gameObject.SetActive(!ipVisible && showReport&&!showDetails);
-        if(showReport && !ipVisible) {
+        reportView.gameObject.SetActive(!hideBaseControls && showReport&&!showDetails);
+        if(showReport && !hideBaseControls) {
             SetVisible(bodyViewport,showDetails);
             if(!showDetails)reportView.Refresh(m,page==1);
         }
-        ApplyDesign(m,sqlVisible || memoryVisible || bruteVisible,mailVisible,ipVisible);
+        ApplyDesign(m,sqlVisible || memoryVisible || bruteVisible,mailVisible,ipVisible,traceVisible,routingVisible || circuitVisible);
     }
     private void Tutorial(CooperativeIncident m)
     {
@@ -351,9 +375,32 @@ public partial class RoleTerminalUI : MonoBehaviour
     {
         if (m.Phase == MissionPhase.Tutorial) { body.text = "Explora antes de iniciar. Abre la pestana TUTORIAL y confirma preparado cuando termines."; return; }
         if (!m.TryGetStep(out var stepData)) { body.text = "Esperando al equipo..."; return; }
+        if (m.ParallelSqlMode && MyRole == RoleType.Admin && m.CurrentStep == 6)
+        {
+            body.text = "VERIFICACION DEL SERVICIO\nComprueba en tu PC que el portal de matriculas vuelve a estar accesible para el usuario legitimo. El Pentester comprueba la seguridad de la respuesta.\n\n" +
+                (m.AdminVerifiedSql ? "Tu comprobacion esta registrada. " + (m.PentesterVerifiedSql ? "Ambas verificaciones completas." : "Esperando la prueba del Pentester.") : "El rastreo preliminar y el reporte aceptado ya respaldan esta comprobacion.");
+            if (!m.AdminVerifiedSql)
+            {
+                for (int i = 0; i < 2; i++)
+                {
+                    int selected = i; var option = options[i]; visibleControls.Add(option.gameObject);
+                    Label(option, (verifyServiceChoice == i ? "[X] " : "[ ] ") + (i == 0 ? "Portal de matriculas" : "Correo institucional"));
+                    option.onClick.RemoveAllListeners(); option.onClick.AddListener(() => verifyServiceChoice = selected);
+                }
+                Primary("Confirmar acceso legitimo", () => m.VerifySqlService(verifyServiceChoice), verifyServiceChoice >= 0);
+                if (!m.IsNear(m.Runner.LocalPlayer, MyRole, out _)) primary.interactable = false;
+            }
+            return;
+        }
+        if (m.ParallelSqlMode && MyRole == RoleType.Pentester && m.CurrentStep == 6 && m.PentesterVerifiedSql)
+        { body.text = "Tu verificacion tecnica esta registrada. Esperando la comprobacion de acceso del Administrador."; return; }
+        if (m.ParallelSqlMode && MyRole == RoleType.Admin && m.CurrentStep < 3 && m.IpAccessOpen)
+        { body.text = "RASTREO PRELIMINAR COMPLETO\nYa localizaste el servidor. Prepara la intervencion y contrasta el servicio con el reporte cuando llegue. Contener requiere un ticket aceptado."; return; }
+        if (m.ParallelSqlMode && MyRole == RoleType.Pentester && m.CurrentStep >= 3 && m.CurrentStep < 6)
+        { body.text = "Tu reporte esta en manos del Administrador. Consulta TICKETS para ver si necesita correcciones y prepara la verificacion tecnica posterior a la recuperacion."; Primary("Abrir tickets", () => page = 1); return; }
         if (m.IsMemoryStep || (m.IsBruteForceStep && (m.IsPhishing || m.ServerIdentified || MyRole != RoleType.Pentester))) { body.text = ""; return; }
         if (m.IsPhishing && m.CurrentStep<=1) {body.text="";return;}
-        if (!m.IsPhishing && (m.CurrentStep==1 || m.CurrentStep==2)) { body.text="";return; }
+        if (!m.IsPhishing && (m.CurrentStep==1 || m.CurrentStep==2) && (MyRole==RoleType.Pentester || !m.ParallelSqlMode)) { body.text="";return; }
         bool authorized = MyRole == stepData.authorizedRole;
         body.text = $"PASO {m.CurrentStep+1}/{m.StepCount}\n{stepData.objective}\n\n";
         if (!authorized) { body.text += $"Tu companero ({stepData.authorizedRole}) esta trabajando en este paso.\nPuedes consultar tu tablet y comunicarte por chat/voz."; if (m.IpGateActive) body.text += "\n\n" + m.IpStatusText(); return; }
@@ -472,7 +519,7 @@ public partial class RoleTerminalUI : MonoBehaviour
     private Button Button(Transform parent,string label,float x,float y,float w,float h,Action action)
     { var b=UIFactory.CreateButton(label,parent,label,new Vector2(x,y),new Vector2(x+w,y+h),currentSkin.buttonPrimary,currentSkin); b.onClick.AddListener(()=>{localNotice=null; action(); PlayUiBeep(.20f, 1f);}); return b; }
     private TMP_Text Text(Transform parent,string text,float x,float y,float w,float h,float size=22)
-    { var t=UIFactory.CreateText("Text",parent,text,size,new Vector2(x,y),new Vector2(x+w,y+h),TextAlignmentOptions.TopLeft,currentSkin.bodyColor,currentSkin); t.richText=false;t.raycastTarget=false;return t; }
+    { var t=UIFactory.CreateText("Text",parent,text,size,new Vector2(x,y),new Vector2(x+w,y+h),TextAlignmentOptions.TopLeft,currentSkin.bodyColor,currentSkin); t.richText=false;t.raycastTarget=false;var f=Resources.Load<TMP_FontAsset>("FieldTerminalMono");if(f!=null)t.font=f;t.margin=new Vector4(5f,3f,5f,3f);return t; }
     private TMP_InputField Input(Transform parent,float x,float y,float w,float h,string placeholder,int limit)
     {
         var go=UIFactory.CreatePanel("Input",parent,new Vector2(x,y),new Vector2(x+w,y+h),new Color(.07f,.12f,.16f),0,currentSkin);
@@ -483,6 +530,84 @@ public partial class RoleTerminalUI : MonoBehaviour
         field.onSelect.AddListener(_=>CyberDefense.UI.HeatSessionUI.RefreshGameplayInput());
         field.onDeselect.AddListener(_=>CyberDefense.UI.HeatSessionUI.RefreshGameplayInput());return field;
     }
+    private CanvasGroup completionGroup;
+    private TMP_Text completionText;
+    private string pendingCompletion;
+    private float completionUntil;
+    private int completionIncident = -1, completionStep;
+    private bool completionIp, completionTrace, completionRouting, completionCircuit;
+
+    private void BuildCompletionBanner()
+    {
+        var banner = UIFactory.CreatePanel("Minigame completion", panel.transform,
+            new Vector2(.27f, .39f), new Vector2(.73f, .55f),
+            new Color(.03f, .18f, .15f, .96f), 0, currentSkin);
+        var image = banner.GetComponent<Image>();
+        var art = CyberDefense.UI.MinigameArtCatalog.Load();
+        if (art != null && art.cardGreen != null)
+            CyberDefense.UI.MinigameUiFx.ApplySprite(banner, art.cardGreen, Color.white, true);
+        image.raycastTarget = false;
+        completionText = Text(banner.transform, "", .04f, .12f, .92f, .76f, 30);
+        completionText.alignment = TextAlignmentOptions.Center;
+        completionText.color = CyberDefense.UI.CyberPalette.Green;
+        completionText.raycastTarget = false;
+        completionGroup = banner.AddComponent<CanvasGroup>();
+        completionGroup.blocksRaycasts = false;
+        completionGroup.interactable = false;
+        banner.transform.SetAsLastSibling();
+        banner.SetActive(false);
+    }
+
+    private void TrackCompletion(CooperativeIncident mission)
+    {
+        if (completionIncident != mission.IncidentNumber)
+        {
+            completionIncident = mission.IncidentNumber;
+            completionStep = mission.CurrentStep;
+            completionIp = mission.TrackerState == IpTrackerPhase.Granted;
+            completionTrace = mission.TraceNodeLocated;
+            completionRouting = mission.RoutingValidated;
+            completionCircuit = mission.CircuitValidated;
+            pendingCompletion = null;
+            if (completionGroup != null) completionGroup.gameObject.SetActive(false);
+            return;
+        }
+        if (mission.CurrentStep > completionStep && mission.TryGetStepAt(completionStep, out var previous) && previous.HasMinigame)
+        {
+            pendingCompletion = previous.minigame.kind == MinigameKind.BruteForce ? "ACCESO RESTAURADO" :
+                previous.minigame.kind == MinigameKind.Memory ? "SECUENCIA VALIDADA" :
+                mission.IsPhishing ? "ANÁLISIS CONFIRMADO" : "DIAGNÓSTICO VALIDADO";
+        }
+        completionStep = mission.CurrentStep;
+        bool ip = mission.TrackerState == IpTrackerPhase.Granted;
+        bool trace = mission.TraceNodeLocated;
+        bool routing = mission.RoutingValidated;
+        bool circuit = mission.CircuitValidated;
+        if (ip && !completionIp) pendingCompletion = "ACCESO RESTAURADO";
+        if (trace && !completionTrace) pendingCompletion = "TRAZADO CORRECTO";
+        if (routing && !completionRouting) pendingCompletion = "CONEXIÓN VALIDADA";
+        if (circuit && !completionCircuit) pendingCompletion = "CIRCUITO RESTAURADO";
+        completionIp = ip;
+        completionTrace = trace;
+        completionRouting = routing;
+        completionCircuit = circuit;
+        if (visible && pendingCompletion != null && completionGroup != null)
+        {
+            completionText.text = pendingCompletion;
+            completionUntil = Time.unscaledTime + 1.35f;
+            completionGroup.gameObject.SetActive(true);
+            completionGroup.transform.SetAsLastSibling();
+            pendingCompletion = null;
+        }
+        if (completionGroup == null || !completionGroup.gameObject.activeSelf) return;
+        float remaining = completionUntil - Time.unscaledTime;
+        if (remaining <= 0f) { completionGroup.gameObject.SetActive(false); return; }
+        float alpha = Mathf.Min(1f, (1.35f - remaining) * 6f, remaining * 5f);
+        completionGroup.alpha = alpha;
+        float scale = Mathf.Lerp(.93f, 1f, Mathf.Clamp01((1.35f - remaining) * 5f));
+        completionGroup.transform.localScale = new Vector3(scale, scale, 1f);
+    }
+
     private void Build()
     {
         var canvas=UIFactory.CreateCanvas("Mission HUD and tablet",transform,250,new Vector2(1920,1080));
@@ -506,8 +631,8 @@ public partial class RoleTerminalUI : MonoBehaviour
         scrollGo.AddComponent<RectMask2D>(); var bg=scrollGo.AddComponent<Image>();bg.color=new Color(0,0,0,.1f);
         var content=new GameObject("Content",typeof(RectTransform),typeof(ContentSizeFitter));content.transform.SetParent(scrollGo.transform,false);
         var cr=content.GetComponent<RectTransform>();cr.anchorMin=new Vector2(0,1);cr.anchorMax=Vector2.one;cr.pivot=new Vector2(.5f,1);cr.offsetMin=cr.offsetMax=Vector2.zero;
-        body=content.AddComponent<TextMeshProUGUI>();body.fontSize=22;body.color=currentSkin.bodyColor;body.richText=false;
-        if(currentSkin.font!=null)body.font=currentSkin.font;
+        body=content.AddComponent<TextMeshProUGUI>();body.fontSize=23;body.color=currentSkin.bodyColor;body.richText=false;body.alignment=TextAlignmentOptions.TopLeft;body.margin=new Vector4(12f,8f,12f,8f);body.lineSpacing=4f;
+        var tabletFont=Resources.Load<TMP_FontAsset>("FieldTerminalMono");if(tabletFont!=null)body.font=tabletFont;else if(currentSkin.font!=null)body.font=currentSkin.font;
         content.GetComponent<ContentSizeFitter>().verticalFit=ContentSizeFitter.FitMode.PreferredSize;
         var scroll=scrollGo.GetComponent<ScrollRect>();scroll.viewport=sr;scroll.content=cr;scroll.horizontal=false;scroll.movementType=ScrollRect.MovementType.Clamped;scroll.scrollSensitivity=35;
         bodyViewport=scrollGo;
@@ -520,10 +645,10 @@ public partial class RoleTerminalUI : MonoBehaviour
         hint=Button(panel.transform,"Pista",.65f,.27f,.31f,.055f,()=>Mission.RequestHint());
         identifier=Input(panel.transform,.04f,.17f,.57f,.07f,"Identificador",32);
         CyberDefense.Tutorial.TutorialTargetRegistry.RegisterUi("TABLET_IDENTIFIER_INPUT",identifier.GetComponent<RectTransform>());
-        error=Text(panel.transform,"",.04f,.055f,.57f,.095f,18);error.color=currentSkin.errorColor;
-        var bar=UIFactory.CreatePanel("Progress",panel.transform,new Vector2(.04f,.015f),new Vector2(.96f,.045f),new Color(.1f,.15f,.2f),0,currentSkin);
+        error=Text(panel.transform,"",.04f,.12f,.57f,.045f,20);error.color=currentSkin.errorColor;
+        var bar=UIFactory.CreatePanel("Progress",panel.transform,new Vector2(.04f,.08f),new Vector2(.61f,.11f),new Color(.1f,.15f,.2f),0,currentSkin);
         var fill=UIFactory.CreatePanel("Fill",bar.transform,Vector2.zero,Vector2.one,currentSkin.titleColor,0,currentSkin);progress=fill.GetComponent<Image>();
-        progressLabel=Text(bar.transform,"",.01f,0,.98f,1,18);
+        progressLabel=Text(bar.transform,"",.01f,0,.98f,1,18);progressLabel.alignment=TextAlignmentOptions.Center;
         form=UIFactory.CreatePanel("Ticket draft",panel.transform,new Vector2(.04f,.28f),new Vector2(.96f,.83f),currentSkin.panelBackground,0,currentSkin);
         Text(form.transform,"DIAGNOSTICO • pulsa para elegir",0,.88f,.48f,.1f,22);
         Text(form.transform,"EVIDENCIAS • seleccion multiple",.51f,.88f,.49f,.1f,22);
@@ -570,12 +695,22 @@ public partial class RoleTerminalUI : MonoBehaviour
         var mr=(RectTransform)mailRoot.transform;mr.anchorMin=new Vector2(.02f,.02f);mr.anchorMax=new Vector2(.98f,.85f);mr.offsetMin=mr.offsetMax=Vector2.zero;
         mailView=mailRoot.AddComponent<PhishingInspectionView>();mailView.Build();mailRoot.SetActive(false);
         CyberDefense.Tutorial.TutorialTargetRegistry.RegisterUi("PHISHING_INSPECT_PANEL",mailRoot.GetComponent<RectTransform>());
+        traceRoot=new GameObject("Signal Trace",typeof(RectTransform));traceRoot.transform.SetParent(panel.transform,false);
+        var traceRect=(RectTransform)traceRoot.transform;traceRect.anchorMin=new Vector2(.02f,.01f);traceRect.anchorMax=new Vector2(.98f,.85f);traceRect.offsetMin=traceRect.offsetMax=Vector2.zero;
+        traceView=traceRoot.AddComponent<SignalTraceView>();traceView.Build();traceRoot.SetActive(false);
+        routingRoot=new GameObject("Network Routing",typeof(RectTransform));routingRoot.transform.SetParent(panel.transform,false);
+        var routingRect=(RectTransform)routingRoot.transform;routingRect.anchorMin=new Vector2(.02f,.01f);routingRect.anchorMax=new Vector2(.98f,.85f);routingRect.offsetMin=routingRect.offsetMax=Vector2.zero;
+        routingView=routingRoot.AddComponent<NetworkRoutingView>();routingView.Build();routingRoot.SetActive(false);
+        circuitRoot=new GameObject("Circuit Repair",typeof(RectTransform));circuitRoot.transform.SetParent(panel.transform,false);
+        var circuitRect=(RectTransform)circuitRoot.transform;circuitRect.anchorMin=new Vector2(.02f,.01f);circuitRect.anchorMax=new Vector2(.98f,.85f);circuitRect.offsetMin=circuitRect.offsetMax=Vector2.zero;
+        circuitView=circuitRoot.AddComponent<CircuitRepairView>();circuitView.Build();circuitRoot.SetActive(false);
         // Reuse the existing IP Tracker inside the local tablet panel; no external canvas.
         ipRoot=new GameObject("IP Tracker",typeof(RectTransform));ipRoot.transform.SetParent(panel.transform,false);
         var ipRect=(RectTransform)ipRoot.transform;ipRect.anchorMin=new Vector2(.02f,.01f);ipRect.anchorMax=new Vector2(.98f,.85f);
         ipRect.offsetMin=ipRect.offsetMax=Vector2.zero;
         ipTrackerView=ipRoot.AddComponent<IpTrackerView>();ipTrackerView.Build();ipRoot.SetActive(false);
         BuildDesign();
+        BuildCompletionBanner();
         CyberDefense.Tutorial.TutorialDirector.EnsureExists();
     }
 }

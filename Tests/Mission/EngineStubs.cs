@@ -57,6 +57,7 @@ namespace UnityEngine {
  public class Transform{public Vector3 position;}
  public struct Vector3{public float x,y,z; public static float Distance(Vector3 a,Vector3 b)=>(float)Math.Sqrt((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y)+(a.z-b.z)*(a.z-b.z));}
  public static class Mathf{public static int Max(int a,int b)=>Math.Max(a,b);public static float Max(float a,float b)=>Math.Max(a,b);public static int Min(int a,int b)=>Math.Min(a,b);public static float Clamp01(float v)=>Math.Clamp(v,0,1);public static int Clamp(int v,int a,int b)=>Math.Clamp(v,a,b);public static float Clamp(float v,float a,float b)=>Math.Clamp(v,a,b);public static int FloorToInt(float v)=>(int)Math.Floor(v);public static int CeilToInt(float v)=>(int)Math.Ceiling(v);}
+ public static class PlayerPrefs { static readonly Dictionary<string,int> Values=new Dictionary<string,int>(); public static int GetInt(string key,int fallback)=>Values.TryGetValue(key,out var value)?value:fallback; public static void SetInt(string key,int value)=>Values[key]=value; public static void DeleteKey(string key)=>Values.Remove(key); public static void Save(){} }
  public static class Random{public static int Range(int min,int max)=>min;}
  public static class Debug{public static void Log(object o){}}
 }

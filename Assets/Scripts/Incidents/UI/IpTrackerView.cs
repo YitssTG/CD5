@@ -3,6 +3,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using CyberDefense.UI;
 
 // IP Tracker: presentacion y entrada LOCAL dentro de la tablet fisica (se cuelga del panel de RoleTerminalUI).
 // Nunca decide el resultado: cada seleccion viaja a CooperativeIncident (RPC_IpPick) y la autoridad la valida.
@@ -41,19 +42,30 @@ public class IpTrackerView : MonoBehaviour
         mono = Resources.Load<TMP_FontAsset>("FieldTerminalMono");
         audioSource = gameObject.AddComponent<AudioSource>(); audioSource.playOnAwake = false; audioSource.spatialBlend = 0;
         audioSource.outputAudioMixerGroup = CyberDefense.UI.CyberAudioSettings.GetGroup(CyberDefense.UI.CyberAudioChannel.SFX);
-        FieldUI.Panel(transform, "IP Tracker background", 0, 0, 1, 1, FieldUI.Bg);
-        title = FieldUI.Text(transform, "Title", "IP TRACKER / ACCESO AL SERVIDOR", 28, .035f, .905f, .50f, .99f, FieldUI.Cyan, true);
+        var sharedArt = MinigameArtCatalog.Load();
+        FieldUI.Panel(transform, "IP Tracker background", 0, 0, 1, 1, CyberPalette.DarkBg);
+        MinigameUiFx.AddScanlineOverlay(transform, sharedArt, 0.05f);
+        if (sharedArt != null && sharedArt.iconWifi != null)
+            MinigameUiFx.IconSprite(transform, "IpWifiIcon", sharedArt.iconWifi, .035f, .91f, .078f, .98f, CyberPalette.Cyan);
+        title = FieldUI.Text(transform, "Title", "IP TRACKER / ACCESO AL SERVIDOR", 28, .09f, .905f, .50f, .99f, FieldUI.Cyan, true);
         penalty = FieldUI.Text(transform, "Penalty", "", 26, .50f, .905f, .66f, .99f, FieldUI.Red, true); penalty.alignment = TextAlignmentOptions.TopRight;
         timer = FieldUI.Text(transform, "Timer", "", 36, .66f, .905f, .965f, .99f, FieldUI.White, true); timer.alignment = TextAlignmentOptions.TopRight;
         var bar = FieldUI.Panel(transform, "Time track", .035f, .868f, .965f, .886f, FieldUI.PanelColor);
         timeFill = FieldUI.Panel(bar.transform, "Time fill", 0, 0, 1, 1, FieldUI.Cyan).GetComponent<Image>();
 
         var target = FieldUI.Panel(transform, "Target address", .035f, .735f, .965f, .855f);
-        FieldUI.Text(target.transform, "Label", "BUSCA ESTA DIRECCIÓN IP EN LA MATRIZ", 19, .03f, .62f, .97f, .96f, FieldUI.Muted, true);
-        ipText = FieldUI.Text(target.transform, "IP", "", 46, .03f, .04f, .68f, .64f, FieldUI.Green, true);
+        if (sharedArt != null && sharedArt.cardGreen != null)
+            MinigameUiFx.ApplySprite(target, sharedArt.cardGreen, new Color(0.75f, 1f, 0.85f, 0.9f), true);
+        var targetLabel = FieldUI.Text(target.transform, "Label", "BUSCA ESTA DIRECCIÓN IP EN LA MATRIZ", 19, .03f, .62f, .97f, .96f, FieldUI.Muted, true);
+        targetLabel.alignment = TextAlignmentOptions.Center;
+        ipText = FieldUI.Text(target.transform, "IP", "", 46, .03f, .04f, .68f, .64f, FieldUI.Green, true); ipText.alignment = TextAlignmentOptions.Center;
         serverText = FieldUI.Text(target.transform, "Server", "", 22, .70f, .10f, .97f, .90f, FieldUI.Cyan, true); serverText.alignment = TextAlignmentOptions.TopRight;
 
         var matrix = FieldUI.Panel(transform, "IP matrix", .035f, .20f, .67f, .725f, FieldUI.Hex("080F14"));
+        if (sharedArt != null && sharedArt.panelTechA != null)
+            MinigameUiFx.ApplySprite(matrix, sharedArt.panelTechA, new Color(0.7f, 0.95f, 1f, 0.9f), true);
+        if (sharedArt != null && sharedArt.texDotsSubtle != null)
+            MinigameUiFx.IconSprite(matrix.transform, "MatrixDots", sharedArt.texDotsSubtle, 0f, 0f, 1f, 1f, new Color(0.2f, 0.9f, 0.85f, 0.12f), false);
         matrix.AddComponent<RectMask2D>();
         matrixRect = (RectTransform)matrix.transform;
         var cellGo = new GameObject("Cells", typeof(RectTransform)); cellGo.transform.SetParent(matrix.transform, false);
@@ -62,13 +74,25 @@ public class IpTrackerView : MonoBehaviour
         BuildOverlay(matrix.transform);
 
         var info = FieldUI.Panel(transform, "Attempts and help", .69f, .20f, .965f, .725f);
-        attemptsLabel = FieldUI.Text(info.transform, "Attempts", "", 20, .06f, .87f, .94f, .98f, FieldUI.Cyan, true);
+        if (sharedArt != null && sharedArt.cardCyan != null)
+            MinigameUiFx.ApplySprite(info, sharedArt.cardCyan, new Color(0.75f, 0.95f, 1f, 0.9f), true);
+        attemptsLabel = FieldUI.Text(info.transform, "Attempts", "", 20, .06f, .87f, .94f, .98f, FieldUI.Cyan, true); attemptsLabel.alignment = TextAlignmentOptions.Center;
         for (int i = 0; i < attemptDots.Length; i++)
-            attemptDots[i] = FieldUI.Panel(info.transform, "Attempt " + i, .06f + i * .105f, .79f, .145f + i * .105f, .845f, FieldUI.PanelColor).GetComponent<Image>();
+            {
+                attemptDots[i] = FieldUI.Panel(info.transform, "Attempt " + i, .06f + i * .105f, .79f, .145f + i * .105f, .845f, FieldUI.PanelColor).GetComponent<Image>();
+                if (sharedArt != null && sharedArt.pulseRingGreen != null) { attemptDots[i].sprite = sharedArt.pulseRingGreen; attemptDots[i].preserveAspect = true; }
+            }
         missesText = FieldUI.Text(info.transform, "Misses", "", 18, .06f, .67f, .94f, .77f, FieldUI.Muted);
-        guide = FieldUI.Text(info.transform, "Guide", "", 20, .06f, .04f, .94f, .65f, FieldUI.White);
+        FieldUI.Text(info.transform, "Guide heading", "AYUDA / CONTROLES", 18, .06f, .58f, .94f, .65f, FieldUI.Cyan, true);
+        guide = FieldUI.Text(info.transform, "Guide", "", 19, .06f, .05f, .94f, .57f, FieldUI.White);
+        guide.alignment = TextAlignmentOptions.TopLeft;
+        guide.margin = new Vector4(12f, 10f, 10f, 8f);
 
-        inBox = FieldUI.Text(transform, "Selector content", "", 22, .035f, .125f, .67f, .195f, FieldUI.White, true);
+        var selectorInfo = FieldUI.Panel(transform, "Selector readout", .035f, .125f, .67f, .195f, FieldUI.PanelColor);
+        if (sharedArt != null && sharedArt.cardSlate != null)
+            MinigameUiFx.ApplySprite(selectorInfo, sharedArt.cardSlate, Color.white, true);
+        inBox = FieldUI.Text(selectorInfo.transform, "Selector content", "", 22, .025f, .08f, .975f, .92f, FieldUI.White, true);
+        inBox.alignment = TextAlignmentOptions.Center;
         feedback = FieldUI.Text(transform, "Feedback", "", 22, .035f, .02f, .67f, .12f, FieldUI.Muted);
         cancel = FieldUI.Button(transform, "Cancelar rastreo", "CANCELAR RASTREO", .69f, .125f, .965f, .195f, () => { if (mission != null) mission.IpCancel(); }, false);
         primary = FieldUI.Button(transform, "IP primary", "INICIAR RASTREO", .69f, .02f, .965f, .115f, OnPrimary, true);
@@ -109,7 +133,7 @@ public class IpTrackerView : MonoBehaviour
     {
         overlay = FieldUI.Panel(parent, "IP overlay", 0, 0, 1, 1, new Color(.02f, .045f, .07f, .97f));
         overlayTitle = FieldUI.Text(overlay.transform, "Title", "", 36, .05f, .64f, .95f, .90f, FieldUI.Cyan, true); overlayTitle.alignment = TextAlignmentOptions.Center;
-        overlayBody = FieldUI.Text(overlay.transform, "Body", "", 24, .08f, .20f, .92f, .62f, FieldUI.White); overlayBody.alignment = TextAlignmentOptions.Center;
+        overlayBody = FieldUI.Text(overlay.transform, "Body", "", 24, .08f, .20f, .92f, .62f, FieldUI.White); overlayBody.alignment = TextAlignmentOptions.TopLeft; overlayBody.margin = new Vector4(14f, 8f, 14f, 8f);
         var track = FieldUI.Panel(overlay.transform, "Connection track", .20f, .09f, .80f, .15f, FieldUI.PanelColor);
         overlayBar = FieldUI.Panel(track.transform, "Connection fill", 0, 0, 1, 1, FieldUI.Green).GetComponent<Image>();
         foreach (var g in overlay.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
@@ -145,7 +169,7 @@ public class IpTrackerView : MonoBehaviour
         if (PlayingSuccess) return true;
         return armedKey == Key(m) && m.TrackerState == IpTrackerPhase.Granted && m.TrackerResultSerial != seenResult;
     }
-    private static int Key(CooperativeIncident m) => m.IncidentNumber * 1000 + m.CurrentStep;
+    private static int Key(CooperativeIncident m) => m.IncidentNumber * 1000 + (m.ParallelSqlMode ? 0 : m.CurrentStep);
 
     public void Refresh(CooperativeIncident m, RoleType viewer)
     {
@@ -210,6 +234,8 @@ public class IpTrackerView : MonoBehaviour
         feedback.text = !string.IsNullOrEmpty(m.LocalError) ? m.LocalError
             : running ? (!near ? "Acércate a tu estación de administrador para confirmar."
                 : flashKind == 2 && Time.unscaledTime < flashUntil + .8f ? "Esa no es la dirección. Compara los 4 números con la IP de arriba."
+                : m.ParallelSqlMode && m.TicketState == TicketStatus.Submitted ? "Reporte recibido: abre TICKETS para revisarlo mientras rastreas."
+                : m.ParallelSqlMode && m.TicketState == TicketStatus.Accepted ? "Reporte aceptado: termina el rastreo para contener."
                 : "Consejo: fíjate primero en el número del principio de la IP.")
             : "";
     }
@@ -220,12 +246,13 @@ public class IpTrackerView : MonoBehaviour
         if (success)
         {
             float t = Time.unscaledTime - successStart;
-            overlayTitle.text = "CONEXIÓN ESTABLECIDA"; overlayTitle.color = FieldUI.Green;
+            overlayTitle.text = m.ParallelSqlMode ? "SERVIDOR LOCALIZADO" : "CONEXIÓN ESTABLECIDA"; overlayTitle.color = FieldUI.Green;
             string server = m.Definition != null ? m.Definition.serverId : "SRV";
-            string[] lines = { "> Buscando " + server + " ...", "> Dirección " + IpTrackerRules.Format(s.Target()) + " confirmada", "> Canal seguro simulado ... OK", "> ACCESO AUTORIZADO" };
+            string[] lines = { "> Buscando " + server + " ...", "> Dirección " + IpTrackerRules.Format(s.Target()) + " confirmada", "> Canal seguro simulado ... OK", m.ParallelSqlMode ? "> RASTREO PRELIMINAR ... OK" : "> ACCESO AUTORIZADO" };
             var sb = new System.Text.StringBuilder();
             for (int i = 0; i < lines.Length; i++) if (t >= i * .5f) sb.AppendLine(lines[i]);
-            if (t >= 2f && m.TryGetStep(out var step)) sb.Append("\nYa puedes: " + step.objective);
+            if (t >= 2f && m.ParallelSqlMode) sb.Append("\nContener requiere el reporte aceptado.");
+            else if (t >= 2f && m.TryGetStep(out var step)) sb.Append("\nYa puedes: " + step.objective);
             overlayBody.text = sb.ToString();
             overlayBar.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(t / 1.9f), 1);
             primaryLabel.text = "CONTINUAR"; primary.interactable = true;
@@ -236,7 +263,7 @@ public class IpTrackerView : MonoBehaviour
         {
             case IpTrackerPhase.Idle:
                 overlayTitle.text = "LOCALIZA EL SERVIDOR";
-                overlayBody.text = "Para actuar sobre el servidor, primero debes encontrar su dirección IP dentro de una matriz de números que se mueve.\n\nTienes " + s.Attempts + " intentos de " + Mathf.CeilToInt(s.TimeLimit) + " segundos. Todo es una simulación.";
+                overlayBody.text = (m.ParallelSqlMode ? "Rastrea la dirección IP mientras el Pentester investiga. El reporte deberá aceptarse antes de contener." : "Para actuar sobre el servidor, primero debes encontrar su dirección IP dentro de una matriz de números que se mueve.") + "\n\nTienes " + s.Attempts + " intentos de " + Mathf.CeilToInt(s.TimeLimit) + " segundos. Todo es una simulación.";
                 primaryLabel.text = "INICIAR RASTREO"; primary.interactable = owner && near;
                 break;
             case IpTrackerPhase.Failed:

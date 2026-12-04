@@ -23,5 +23,5 @@ public class PhishingMemoryArt : ScriptableObject
         return sprites[index];
     }
     private void OnDisable()
-    { if (sprites != null) foreach (var sprite in sprites) if (sprite != null) Destroy(sprite); sprites = null; }
+    { if (sprites != null) foreach (var sprite in sprites) if (sprite != null) { if (Application.isPlaying) Destroy(sprite); else DestroyImmediate(sprite); } sprites = null; }
 }

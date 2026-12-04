@@ -7,7 +7,7 @@ public static class SqlInjectionFlow
     {
         var steps = new[] {
             Make("phish_evidence", IncidentStage.Investigating, RoleType.Pentester, "Analiza el correo simulado", "Correo de entrenamiento: remitente soporte@centro-ayuda.example; pide acceder urgentemente a https://acceso-verificacion.example. El dominio no coincide con el canal institucional. Identifica las senales; no abras enlaces reales.", 10),
-            Make("phish_report", IncidentStage.Diagnosed, RoleType.Pentester, "Comunica el diagnostico al defensor", "El informe debe distinguir los datos observados de las suposiciones.", 10),
+            Make("phish_report", IncidentStage.Diagnosed, RoleType.Pentester, "Rastrea el enlace y comunica el diagnostico", "Completa Signal Trace para localizar el nodo. El informe debe distinguir hechos observados de suposiciones.", 10),
             Make("phish_contain", IncidentStage.Reported, RoleType.Admin, "Contiene el riesgo para los usuarios", "Se sospecha que un usuario introdujo credenciales. Elige una respuesta proporcionada.", 15),
             Make("phish_verify", IncidentStage.Verification, RoleType.Pentester, "Verifica la respuesta", "Comprueba que las sesiones sospechosas fueron revocadas y que el acceso legitimo funciona con credenciales restablecidas.", 15)
         };

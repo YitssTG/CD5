@@ -67,7 +67,7 @@ MonoBehaviour:
   speakerPrefab: {fileID: 7802449954160611823, guid: 97d2631febea44446bd1dc6d6eb4f974,
     type: 3}
   primaryRecorder: {fileID: 8890505043410719792}
-  usePrimaryRecorder: 1
+  usePrimaryRecorder: 0
   cppCompatibilityMode: 0
   Settings:
     AppIdRealtime: 

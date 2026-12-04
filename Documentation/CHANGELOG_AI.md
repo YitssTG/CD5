@@ -1,4 +1,58 @@
+## 2026-12-04 — V7.5.3 cierre Codex → Antigravity
+
+- `NetworkRoutingRules.cs`, `CooperativeIncident.NetworkRouting.cs`, `NetworkRoutingView.cs`, `Tests/Mission/MissionTests.cs`: progresión corregida a 5 fases (`3→5`, `4→6`, `5→7`, `6→8`, `7→9`), empaquetado de 7 orígenes en 28 bits (`PackSubmission`/`UnpackSubmission`, `PackLockedDestinations`) y distribución adaptable.
+- `CircuitRepairView.cs`: `AspectRatioFitter` 1:1 para el tablero 5×5 y conectores de borde exterior para Fuente (`F`) y Destinos (`D`).
+- `PhishingInspectionView.cs`, `SignalTraceView.cs`: ajuste de margen izquierdo (`48f`) y fallback de sprite para `phaseDots`.
+- Documentación `V7_5_3_01`–`V7_5_3_08` completada; `Tests/Mission/Run.ps1` **321/321 PASS**, Unity Editor recompilado (`compilationFailed=false`), `ValidateAll8Views.Run()` `8_VIEWS_OK; catalog=OK`, `Validate()` y `ValidateMissionNetworkBudget()` `true`, consola `0` errores nuevos (cursor `464`), capturas Play Mode actualizadas.
+
+## 2026-12-04 — V7.5.2, continuidad Antigravity → Codex
+
+- Antigravity: conservó cuatro atlas fuente, creó 297 recortes con importadores Sprite y catálogo; integró arte en ocho vistas y rediseñó Signal Trace. Añadió tests de misión hasta 299 comprobaciones y dejó AgentScripts/ValidateAll8Views.cs. Los archivos se mantienen locales.
+- Codex: respaldó y ajustó SignalTraceView.cs (rastro continuo y destello de choque) y CircuitRepairView.cs (marcadores de extremos abiertos, pulso, giro de puerto). Creó V7_39–V7_44 y actualizó documentación de traspaso.
+- Comprobado: 299/299 tests con stubs, C# externa 0 errores/34 advertencias, verificación de 297 .meta/importadores, git diff --check. Unity CLI no pudo leer el descriptor desde sandbox; validación real del Editor, capturas y partida de dos clientes quedan pendientes. No se cambiaron paquetes, 44 audios, Photon, rama ni se generó build.
+
 # AI change log — CyberDefenseCoop
+
+## 2026-12-04 — V7.5 Circuit Repair
+
+- Respaldo previo en `Documentation/Backups/V7_5_CircuitRepair_20261204_022832/`.
+- Nuevos: `Assets/Scripts/Incidents/CircuitRepairRules.cs`, `Assets/Scripts/Roles/CooperativeIncident.CircuitRepair.cs`, `Assets/Scripts/Incidents/UI/CircuitRepairView.cs` y sus `.meta`.
+- Modificados: `CooperativeIncident.cs` (`ResetCircuitRepair`, `AbortCircuitRepair`), `RoleTerminalUI.cs` (`circuitRoot`/`circuitView`, `OnSfxCue` ampliado, secuencia Admin `Network Routing -> Circuit Repair`), `RoleTerminalUI.Design.cs` (`ApplyDesign` y progreso Admin en dashboard), `Tests/Mission/Run.ps1` y `Tests/Mission/MissionTests.cs` (+44 pruebas).
+- Documentación nueva: `V7_31_CIRCUIT_REPAIR_IMPLEMENTATION.md` a `V7_35_CIRCUIT_REPAIR_QA.md`; actualizados `AI_HANDOFF.md`, `PROJECT_STATUS.md`, `CHANGELOG_AI.md`, `V7_MASTER_PLAN.md`.
+- Verificación posterior: harness `284/284 PASS` (stubs), C# externa `0 errores / 34 advertencias`, Editor `recompile_status=completed`, `Validate()=true`, `ValidateMissionNetworkBudget()=true`, `CircuitRepairView.Build()=true`, consola `0 errores nuevos` (cursor `187`). No se tocaron 44 MP3, paquetes, escenas, prefabs ni V7.6.
+
+## 2026-12-04 — V7.4 Network Routing
+
+- Respaldo previo en `Documentation/Backups/V7_4_NetworkRouting_20261204_021748/`.
+- Nuevos: `Assets/Scripts/Incidents/NetworkRoutingRules.cs`, `Assets/Scripts/Roles/CooperativeIncident.NetworkRouting.cs`, `Assets/Scripts/Incidents/UI/NetworkRoutingView.cs` y sus `.meta`.
+- Modificados: `CooperativeIncident.cs` (`ResetNetworkRouting`, `AbortNetworkRouting`), `RoleTerminalUI.cs` (`routingRoot`/`routingView`, `OnSfxCue`, visibilidad simultánea en Phishing), `RoleTerminalUI.Design.cs` (`ApplyDesign` con `routingVisible` y progreso en dashboard), `Tests/Mission/Run.ps1` y `Tests/Mission/MissionTests.cs` (+43 pruebas).
+- Documentación nueva: `V7_26_NETWORK_ROUTING_IMPLEMENTATION.md` a `V7_30_NETWORK_ROUTING_QA.md`; actualizados `AI_HANDOFF.md`, `PROJECT_STATUS.md`, `CHANGELOG_AI.md`, `V7_MASTER_PLAN.md`.
+- Verificación posterior: harness `240/240 PASS` (stubs), C# externa `0 errores / 34 advertencias`, Editor `recompile_status=completed`, `Validate()=true`, `ValidateMissionNetworkBudget()=true`, `NetworkRoutingView.Build()=true`, consola `0 errores nuevos` (cursor `176`). No se tocaron 44 MP3, paquetes, escenas, prefabs ni V7.5.
+
+## 2026-12-04 — V7.3 Signal Trace
+
+- Confirmación del usuario para V7.2 previa a esta edición: Editor `ready`, recompilación `up_to_date` sin fallo, validadores `true`, cero errores nuevos desde cursor 109; cursor 132, 11 warnings. Se actualizó `V7_20_PARALLEL_QA.md`.
+- Nuevos `SignalTraceRules.cs`, `SignalTraceView.cs`, `CooperativeIncident.SignalTrace.cs` y sus `.meta`. Integración Phishing en `CooperativeIncident.cs`, `SqlInjectionFlow.cs`, `RoleTerminalUI.cs` y `RoleTerminalUI.Design.cs`. Harness `Run.ps1` y `MissionTests.cs` ampliados. Respaldos `Documentation/Backups/V7_3_Signal_20261204_014722/`.
+- Reportes `V7_21_SIGNAL_TRACE_IMPLEMENTATION.md` a `V7_25_SIGNAL_TRACE_QA.md`; actualizados AI_HANDOFF, PROJECT_STATUS, V7_MASTER_PLAN y V7_20.
+- Verificación V7.3: harness 197/197 con stubs, C# externa 0 errores/34 advertencias, `git diff --check` sin errores. Unity CLI sandbox `STATUS_DESCRIPTOR_UNREADABLE`; Editor/Weaver/validadores posteriores, visual y dos clientes pendientes. No push, merge, build de juego ni V7.4.
+
+## 2026-12-04 — V7.2 SQL paralelo
+
+- `CooperativeIncident.cs`: modo de sesión por dos votos de tutorial completado, doble verificación SQL y barrera de cierre; `CurrentStep` y ticket existentes conservados.
+- `CooperativeIncidentIpTracker.cs`: rastreo preliminar Admin desde inicio SQL libre, resultado autoritativo por incidente, revisión propia por serie sin invalidar `Revision` global; contención mantiene ticket aceptado.
+- `IpTrackerView.cs`, `RoleTerminalUI.cs`, `RoleTerminalUI.Design.cs`: objetivos, estado del compañero, progreso individual/cooperativo, aviso de ticket durante IP y comprobación Admin.
+- `Tests/Mission/Run.ps1`, `MissionTests.cs`, `EngineStubs.cs`: escenarios de intercalación, devoluciones, rol, duplicados, desconexión y tutorial legado; 164/164 con stubs. C# externa 0 errores/34 advertencias.
+- Reportes V7_16–V7_20; respaldo previo en `Documentation/Backups/V7_2_Parallel_20261204_011929/`. Sin cambios de paquete, escena, prefab, MP3, Photon Voice ni minijuegos nuevos. Editor y dos clientes pendientes.
+
+## 2026-12-04 — V7.1.1 hotfix de runtime
+
+- Respaldo previo en `Documentation/Backups/V7_11_Runtime_20261204_010917/`.
+- `CyberButtonFeedback.cs`: elimina `AudioSource` estático y `??` sobre componente Unity; fuente propia por Canvas con SFX y antirrebote conservado.
+- `Network Runner.prefab`: `usePrimaryRecorder=0`; el avatar local registra por `VoiceNetworkObject` el Recorder asignado. Sin edición del paquete Photon.
+- `Code:104`/`ServerLogic`: un solo episodio con motivo exacto sin confirmar; no se cambió red.
+- C# externa 0 errores/34 advertencias; misión 139/139 con stubs; `git diff --check` sin errores. Editor y dos clientes pendientes. Guía en `V7_15_HOTFIX_QA.md`.
+- Creados `V7_12_RUNTIME_ERROR_AUDIT.md`, `V7_13_BUTTON_AUDIO_FIX.md`, `V7_14_PHOTON_VOICE_AUDIT.md`, `V7_15_HOTFIX_QA.md`. Sin push, build, paquetes ni V7.2.
+
 
 ## 2026-12-02 — V6.5 auditoría independiente y correcciones puntuales
 
@@ -194,3 +248,21 @@
 - `Assets/Scripts/Tutorial/TutorialSpotlightOverlay.cs`: añadidos `ShowContextRecovery`, `SetErrorHint`, `ClearTargetVisuals`, `IsUiTargetAvailable`, volteo de flecha superior, colocación de tarjeta sin solapar target/flecha/`TutorialControlPromptView`, y desactivación de scrim cuando `NonInvasive == true`.
 - `Assets/Scripts/Tutorial/TutorialStepsGeneral.cs`, `TutorialStepsPentester.cs`, `TutorialStepsAdmin.cs`: condiciones estrictas, `ErrorHint`, `BuildStrict()` y `BuildAutonomousTips()`.
 - `Tests/Mission/MissionTests.cs` y `Documentation/V6_4_01..07_*.md`: **133/133 PASS**, compilación Unity sin errores, `Validate()`/`ValidateMissionNetworkBudget()`/`ValidateV6Final.Run()` OK, Play Mode `consoleErrors=0`.
+
+## V7 — Fase 01 y planificación Fase 02 (2026-12-03)
+
+Rama `feature/opencode-continuation`, HEAD inicial `e0eed49`. Auditoría: cinco minijuegos distintos; IP Tracker se reutiliza en Phishing y Simón Dice pertenece a SQL. Corrección acotada del footer en `Assets/Scripts/Roles/RoleTerminalUI.cs` y `RoleTerminalUI.Design.cs`; respaldo `AgentBackups/V7-Tablet-20261203/`. Documentos `V7_MASTER_PLAN.md` y `V7_01` a `V7_08` generados. No se cambiaron misiones, networking, paquetes, tutorial, escenas ni audio.
+
+Pruebas: `Tests/Mission/Run.ps1` 139/139; `dotnet build Assembly-CSharp.csproj --no-restore -clp:ErrorsOnly` con ruta SDK explícita: 0 errores, 34 advertencias. El primer build sin override falló por permisos del SDK Windows. Unity CLI `status --project-path` devolvió `STATUS_DESCRIPTOR_UNREADABLE`; `console status` respondió una vez con cursor 21 y `consoleErrors=0`, pero `script recompile_status`, `script eval Validate()` y `console get` devolvieron `EDITOR_NOT_READY`. Recompilación Editor, validadores, Play Mode, capturas y dos clientes pendientes. Tutorial ausente en últimas pruebas: persistencia o regresión sin confirmar; conservar 44 MP3 y entrenamiento estricto.
+
+Próximo paso: restablecer acceso directo Unity CLI/Pipeline al Editor, guardar cursor de consola, recompilar, validar y capturar tablet física en ambos roles y resoluciones. Esperar aprobación del diseño `V7_04_COOPERATIVE_FLOW.md` antes de implementar fases 03–12.
+
+## V7.1 — cierre técnico parcial y preparación V7.2 (2026-12-04)
+
+Se leyeron los nueve documentos V7 y los pendientes de `AI_HANDOFF.md`. Unity está abierto (procesos 6000.3.9f1); CLI 1.1.0 y Pipeline 1.0.1. La cuenta de este sandbox es `codexsandboxoffline`; `Library/Pipeline/.unity-pipeline-port` existe y se actualiza, pero `Get-Content`/`Get-Acl` dan acceso denegado. `unity status` devuelve `STATUS_DESCRIPTOR_UNREADABLE`; `unity pipeline editors` reconoce CB5 pero `isReachable=false`. `EDITOR_NOT_READY` no permite afirmar recarga/compilación fallida. No se cambiaron permisos ni se reinició Unity. Comandos exactos para PowerShell interactivo en `Documentation/V7_09_EDITOR_CONNECTION.md`.
+
+QA de tablet: respaldo `AgentBackups/V7_1-Tablet-20261204/`; único cambio de código en `Assets/Scripts/Roles/RoleTerminalUI.Design.cs`, footer 38 con texto funcional abreviado y área sin cruce con botones/barra. Medición aproximada con JetBrains Mono: 1069.4×54.9 unidades para caja 1324.8×56.7. No hubo capturas, Play Mode ni validación visual real de ninguno de los roles/resoluciones; matriz pendiente en `Documentation/V7_10_TABLET_VISUAL_QA.md`. Las vistas de los cinco minijuegos tienen feedback propio por código.
+
+Pruebas V7.1: `Tests/Mission/Run.ps1` 139/139 PASS (stubs Fusion); `dotnet build Assembly-CSharp.csproj --no-restore` con `TargetPlatformSdkPath`/`TargetPlatformDisplayName` explícitos, último resultado 0 errores y 34 advertencias. Compilación real del Editor, consola tras cambio, `CyberDefenseValidation.Validate()`, `ValidateMissionNetworkBudget()` y Play Mode no ejecutables desde este sandbox. Sin prueba real de dos clientes. `ProjectSettings/ProjectSettings.asset` apareció modificado en el árbol compartido; no se editó ni revertió por esta tarea.
+
+Plan V7.2 en `Documentation/V7_11_PARALLEL_ARCHITECTURE_PLAN.md`: mantener `CurrentStep` y añadir hitos laterales por tarea y barreras de autoridad, separar revisiones para evitar carreras, preservar tickets y modo de tutorial legado hasta migración. Ninguna refactorización ni minijuego nuevo implementado. Próximo paso exacto: ejecutar comandos de V7_09 en PowerShell del usuario que abrió Unity, cerrar QA visual V7_10, y solo tras aprobación del diseño iniciar las pruebas/sidecar SQL de V7.2.

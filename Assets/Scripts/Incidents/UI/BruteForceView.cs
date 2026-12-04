@@ -3,6 +3,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using CyberDefense.UI;
 
 // Brute Force vertical: 5 columnas con desplazamiento continuo hacia abajo y franja central fija.
 public class BruteForceView : MonoBehaviour
@@ -27,6 +28,7 @@ public class BruteForceView : MonoBehaviour
     private Image[] attemptDots = new Image[BruteForceRules.MaxAttempts];
     private Image[] progressBars = new Image[BruteForceRules.Columns];
     private Image centerBand, timerFill;
+    private readonly Image[] targetFrame = new Image[4];
     private TMP_Text heading, scoreText, timerText, stateText, detailText, targetText, actionText;
     private Button actionBtn;
     private CooperativeIncident mission;
@@ -55,10 +57,16 @@ public class BruteForceView : MonoBehaviour
 
     public void Build(Action close)
     {
+        var sharedArt = MinigameArtCatalog.Load();
         var bg = gameObject.AddComponent<Image>();
-        bg.color = bgDark;
+        bg.color = CyberPalette.DarkBg;
+        MinigameUiFx.AddScanlineOverlay(transform, sharedArt, 0.05f);
+        if (sharedArt != null && sharedArt.headerLine != null)
+            MinigameUiFx.IconSprite(transform, "HeaderLine", sharedArt.headerLine, .04f, .865f, .96f, .89f, new Color(0.2f, 0.95f, 0.9f, 0.55f), false);
+        if (sharedArt != null && sharedArt.iconKey != null)
+            MinigameUiFx.IconSprite(transform, "KeyIcon", sharedArt.iconKey, .035f, .895f, .078f, .955f, CyberPalette.Cyan);
 
-        heading = Text("BRUTE FORCE / ACCESO AL ENTORNO", .04f, .89f, .58f, .07f, 24, cyan);
+        heading = Text("BRUTE FORCE / ACCESO AL ENTORNO", sharedArt != null && sharedArt.iconKey != null ? .088f : .04f, .89f, .54f, .07f, 24, cyan);
         scoreText = Text("", .64f, .90f, .32f, .06f, 20, muted);
         scoreText.alignment = TextAlignmentOptions.Right;
         Text("DETEN LA LETRA ROJA EN LA FRANJA CENTRAL (5 COLUMNAS)", .04f, .83f, .60f, .05f, 15, muted);
@@ -72,6 +80,8 @@ public class BruteForceView : MonoBehaviour
         {
             float x = startX + c * stepX;
             columnBgs[c] = Panel("Col " + c, x, colY, colW, colH, colDark);
+            if (sharedArt != null && sharedArt.panelTechB != null)
+                MinigameUiFx.ApplySprite(columnBgs[c].gameObject, sharedArt.panelTechB, colDark, true);
             columnBgs[c].gameObject.AddComponent<RectMask2D>();
             int colIndex = c;
             var colBtn = columnBgs[c].gameObject.AddComponent<Button>();
@@ -96,7 +106,17 @@ public class BruteForceView : MonoBehaviour
         // Center target band spanning across all 5 columns (drawn above columns for clear alignment).
         float bandH = colH / BruteForceRules.VisibleRows;
         float bandY = colY + BruteForceRules.CenterRow * bandH;
-        centerBand = Panel("Target band", .038f, bandY, .515f, bandH, new Color(cyan.r, cyan.g, cyan.b, .14f));
+        centerBand = Panel("Target band", .038f, bandY, .515f, bandH, new Color(cyan.r, cyan.g, cyan.b, .18f));
+        // Framed stopping aperture across all five reels.
+        targetFrame[0] = MinigameUiFx.IconSprite(centerBand.transform, "Target upper rail", null, 0f, .94f, 1f, 1f, cyan, false);
+        targetFrame[1] = MinigameUiFx.IconSprite(centerBand.transform, "Target lower rail", null, 0f, 0f, 1f, .06f, cyan, false);
+        targetFrame[2] = MinigameUiFx.IconSprite(centerBand.transform, "Target left rail", null, 0f, 0f, .008f, 1f, cyan, false);
+        targetFrame[3] = MinigameUiFx.IconSprite(centerBand.transform, "Target right rail", null, .992f, 0f, 1f, 1f, cyan, false);
+        if (sharedArt != null && sharedArt.reticleRing != null)
+        {
+            MinigameUiFx.IconSprite(centerBand.transform, "Target left reticle", sharedArt.reticleRing, 0f, .08f, .045f, .92f, cyan);
+            MinigameUiFx.IconSprite(centerBand.transform, "Target right reticle", sharedArt.reticleRing, .955f, .08f, 1f, .92f, cyan);
+        }
 
         // Right panel: timer, attempts, status, instructions, action button.
         Text("TIEMPO RESTANTE", .58f, .78f, .24f, .04f, 14, muted);
@@ -112,6 +132,7 @@ public class BruteForceView : MonoBehaviour
         stateText = Text("", .58f, .55f, .38f, .08f, 22, cyan);
         targetText = Text("", .58f, .46f, .38f, .08f, 18, amber);
         detailText = Text("", .58f, .23f, .38f, .21f, 18, Color.white);
+        detailText.alignment = TextAlignmentOptions.TopLeft;
 
         actionBtn = ActionButton("BruteAction", "INICIAR", .58f, .10f, .38f, .095f, OnAction);
         actionText = actionBtn.GetComponentInChildren<TMP_Text>();
@@ -147,7 +168,7 @@ public class BruteForceView : MonoBehaviour
 
     private TMP_Text Text(string value, float x, float y, float w, float h, float size, Color color)
     {
-        var t = UIFactory.CreateText(value, transform, value, size, new Vector2(x, y), new Vector2(x + w, y + h), TextAlignmentOptions.TopLeft, color, null);
+        var t = UIFactory.CreateText(value, transform, value, size, new Vector2(x, y), new Vector2(x + w, y + h), value.Contains("\n") ? TextAlignmentOptions.TopLeft : TextAlignmentOptions.MidlineLeft, color, null);
         t.raycastTarget = false;
         t.richText = false;
         return t;
@@ -267,6 +288,8 @@ public class BruteForceView : MonoBehaviour
             flashingInput ? new Color(cyan.r, cyan.g, cyan.b, .32f) :
             phase == BruteForcePhase.Solved ? new Color(green.r, green.g, green.b, .24f) :
             new Color(cyan.r, cyan.g, cyan.b, .16f);
+        Color frameColor = flashingMiss ? red : phase == BruteForcePhase.Solved ? green : cyan;
+        foreach (var edge in targetFrame) if (edge != null) edge.color = frameColor;
 
         if (phase != BruteForcePhase.Running)
             UpdateColumnsVisual(m, lockedCount);

@@ -2,6 +2,7 @@ using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using CyberDefense.UI;
 
 // Reuses the existing memory minigame view for Simón Dice (5x5 server recovery protocol).
 public class PhishingMemoryView : MonoBehaviour
@@ -36,16 +37,22 @@ public class PhishingMemoryView : MonoBehaviour
     public void Build(Action close)
     {
         art = Resources.Load<PhishingMemoryArt>("PhishingMemoryArt");
+        var sharedArt = MinigameArtCatalog.Load();
         var bg = gameObject.AddComponent<Image>();
-        bg.color = bgDark;
+        bg.color = CyberPalette.DarkBg;
+        MinigameUiFx.AddScanlineOverlay(transform, sharedArt, 0.05f);
+        if (sharedArt != null && sharedArt.iconChip != null)
+            MinigameUiFx.IconSprite(transform, "SimonChipIcon", sharedArt.iconChip, .035f, .885f, .082f, .96f, CyberPalette.Cyan);
 
-        heading = Text("SIMON DICE / INTEGRIDAD DEL SERVIDOR", .04f, .88f, .65f, .08f, 26, cellCyan);
+        heading = Text("SIMON DICE / INTEGRIDAD DEL SERVIDOR", sharedArt != null && sharedArt.iconChip != null ? .092f : .04f, .88f, .59f, .08f, 26, cellCyan);
         score = Text("", .69f, .89f, .27f, .07f, 20, muted);
         score.alignment = TextAlignmentOptions.Right;
         Text("PROTOCOLO DE RECUPERACION (5x5)", .04f, .82f, .50f, .05f, 16, muted);
 
         // 5x5 dark-tech matrix with cyan illumination and smooth animation targets.
         var gridContainer = Panel("Simon grid", .045f, .185f, .47f, .61f, new Color(0f, 0f, 0f, 0f));
+        if (sharedArt != null && sharedArt.panelTechB != null)
+            MinigameUiFx.ApplySprite(gridContainer.gameObject, sharedArt.panelTechB, new Color(0.55f, 0.85f, 0.95f, 0.45f), true);
         const int grid = PhishingMemoryRules.GridSize;
         const float startX = .045f, stepX = .096f, cellW = .086f;
         const float startY = .185f, stepY = .124f, cellH = .112f;
@@ -57,6 +64,8 @@ public class PhishingMemoryView : MonoBehaviour
             float x = startX + col * stepX;
             float y = startY + (grid - 1 - row) * stepY;
             cells[i] = CellButton("Casilla " + (i + 1), (i + 1).ToString(), x, y, cellW, cellH, () => Press(index));
+            if (sharedArt != null && sharedArt.cardSlate != null)
+                MinigameUiFx.ApplySprite(cells[i].gameObject, sharedArt.cardSlate, Color.white, true);
             cellLabels[i] = cells[i].GetComponentInChildren<TMP_Text>();
             targetColors[i] = cellIdle;
             targetScales[i] = 1f;
@@ -74,6 +83,7 @@ public class PhishingMemoryView : MonoBehaviour
         alert = Icon("Status icon", .58f, .63f, .09f, .12f, 6);
         state = Text("", .68f, .64f, .28f, .10f, 24, cellCyan);
         detail = Text("", .58f, .39f, .38f, .22f, 20, Color.white);
+        detail.alignment = TextAlignmentOptions.TopLeft;
         evidence = Text("", .58f, .19f, .38f, .18f, 17, muted);
 
         action = ActionButton("Memory action", "COMENZAR", .58f, .08f, .38f, .09f, Act);
@@ -91,7 +101,8 @@ public class PhishingMemoryView : MonoBehaviour
         for (int i = 0; i < cells.Length; i++)
         {
             if (cells[i] == null) continue;
-            cells[i].image.color = Color.Lerp(cells[i].image.color, targetColors[i], dt);
+            Color displayColor = cells[i].image.sprite != null ? Color.Lerp(Color.white, targetColors[i], .35f) : targetColors[i];
+            cells[i].image.color = Color.Lerp(cells[i].image.color, displayColor, dt);
             float s = Mathf.Lerp(cells[i].transform.localScale.x, targetScales[i], dt);
             cells[i].transform.localScale = new Vector3(s, s, 1f);
         }
@@ -99,7 +110,7 @@ public class PhishingMemoryView : MonoBehaviour
 
     private TMP_Text Text(string value, float x, float y, float w, float h, float size, Color color)
     {
-        var t = UIFactory.CreateText(value, transform, value, size, new Vector2(x, y), new Vector2(x + w, y + h), TextAlignmentOptions.TopLeft, color, null);
+        var t = UIFactory.CreateText(value, transform, value, size, new Vector2(x, y), new Vector2(x + w, y + h), value.Contains("\n") ? TextAlignmentOptions.TopLeft : TextAlignmentOptions.MidlineLeft, color, null);
         t.raycastTarget = false;
         t.richText = false;
         return t;

@@ -53,7 +53,9 @@ public static class UIFactory
         text.color = color;
         text.alignment = alignment;
         text.textWrappingMode = TextWrappingModes.Normal;
-        if (skin != null && skin.font != null) text.font = skin.font;
+        var uiFont = skin != null && skin.font != null ? skin.font : Resources.Load<TMP_FontAsset>("FieldTerminalMono");
+        if (uiFont != null) text.font = uiFont;
+        text.margin = new Vector4(4f, 3f, 4f, 3f);
         return text;
     }
 
@@ -85,7 +87,9 @@ public static class UIFactory
         text.color = skin != null ? skin.buttonLabelColor : Color.white;
         text.textWrappingMode = TextWrappingModes.Normal;
         text.raycastTarget = false;
-        if (skin != null && skin.font != null) text.font = skin.font;
+        var uiFont = skin != null && skin.font != null ? skin.font : Resources.Load<TMP_FontAsset>("FieldTerminalMono");
+        if (uiFont != null) text.font = uiFont;
+        text.margin = new Vector4(7f, 4f, 7f, 4f);
         return button;
     }
 

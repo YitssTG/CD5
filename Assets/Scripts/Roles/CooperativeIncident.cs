@@ -19,6 +19,9 @@ public partial class CooperativeIncident : NetworkBehaviour
     [Networked] public int IncidentNumber { get; set; }
     [Networked] public int Revision { get; set; }
     [Networked] public int CurrentStep { get; set; }
+    [Networked] public int ParallelReadyMask { get; set; }
+    [Networked] public NetworkBool PentesterVerifiedSql { get; set; }
+    [Networked] public NetworkBool AdminVerifiedSql { get; set; }
     [Networked] public NetworkBool IsPhishing { get; set; }
     [Networked] public int SqlCampaignScore { get; set; }
     [Networked] public int LastFeedbackStep { get; set; }
@@ -68,6 +71,7 @@ public partial class CooperativeIncident : NetworkBehaviour
     public bool TeamReady => IsOnline && Active(Administrator) && Active(Investigator) && Administrator != Investigator &&
         RoleManager.Instance != null && RoleManager.Instance.IsOnline && RoleManager.Instance.AdminPlayer == Administrator &&
         RoleManager.Instance.PentesterPlayer == Investigator && RoleManager.Instance.GameStarted;
+    public bool ParallelSqlMode => !IsPhishing && Phase == MissionPhase.Active && ParallelReadyMask == 3;
     public IncidentStep[] Steps => IsPhishing ? phishingSteps ?? (phishingSteps = SqlInjectionFlow.BuildPhishing()) : definition == null ? Array.Empty<IncidentStep>() : definition.HasSteps ? definition.steps :
         fallbackSteps ?? (fallbackSteps = SqlInjectionFlow.Build(definition));
     public int StepCount => IncidentEngine.StepCount(Steps);
@@ -101,6 +105,7 @@ public partial class CooperativeIncident : NetworkBehaviour
         TickMemory();
         TickBruteForce();
         TickIpTracker();
+        TickSignalTrace();
 
         if (Operating)
         {
@@ -117,9 +122,13 @@ public partial class CooperativeIncident : NetworkBehaviour
     private void ResetSession()
     {
         IncidentNumber++; Revision++; CurrentStep = 0; LastFeedbackStep = -1;
+        ParallelReadyMask = 0; PentesterVerifiedSql = AdminVerifiedSql = false;
         ResetMemory();
         ResetBruteForce();
         ResetIpTracker();
+        ResetSignalTrace();
+        ResetNetworkRouting();
+        ResetCircuitRepair();
 
         Phase = MissionPhase.Tutorial; Stage = IncidentStage.Waiting;
         Score = Penalty = WrongAttempts = WrongOnStep = HintMask = HintsUsed = PentesterPoints = AdminPoints = 0;
@@ -160,13 +169,19 @@ public partial class CooperativeIncident : NetworkBehaviour
         return true;
     }
     public void ClearError() { LocalError = null; }
-    public void ConfirmTutorial(bool skipped) { if (IsOnline) RPC_Tutorial(IncidentNumber, skipped); }
+    public void ConfirmTutorial(bool skipped)
+    {
+        if (!IsOnline) return;
+        var role = RoleManager.Instance != null ? RoleManager.Instance.GetRole(Runner.LocalPlayer) : RoleType.SinAsignar;
+        bool parallelEligible = CyberDefense.Tutorial.TutorialPersistence.IsRoleTutorialCompleted(role);
+        RPC_Tutorial(IncidentNumber, skipped, parallelEligible);
+    }
     [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-    public void RPC_Tutorial(int incident, bool skipped, RpcInfo info = default)
+    public void RPC_Tutorial(int incident, bool skipped, bool parallelEligible, RpcInfo info = default)
     {
         if (!HasStateAuthority || Phase != MissionPhase.Tutorial || !TeamReady || incident != IncidentNumber) return;
-        if (info.Source == Investigator && !PentesterReady) PentesterReady = true;
-        else if (info.Source == Administrator && !AdminReady) AdminReady = true;
+        if (info.Source == Investigator && !PentesterReady) { PentesterReady = true; if (parallelEligible) ParallelReadyMask |= 1; }
+        else if (info.Source == Administrator && !AdminReady) { AdminReady = true; if (parallelEligible) ParallelReadyMask |= 2; }
         else return;
         Record(MissionEventKind.TutorialComplete, info.Source, 0, skipped ? "Tutorial omitido explicitamente; preparado." : "Tutorial completado; preparado.");
         Revision++;
@@ -197,10 +212,12 @@ public partial class CooperativeIncident : NetworkBehaviour
         if (current.minigame != null && (current.minigame.kind == MinigameKind.Memory || current.minigame.kind == MinigameKind.BruteForce)) return;
         if (!Valid(info.Source, incident, revision, current.authorizedRole, true)) return;
         // IP Tracker: contencion/recuperacion exigen acceso al servidor establecido por el Administrador para este paso.
-        if (IpIsGated(step) && IpAccessStep != step + 1) { RPC_Error(info.Source, "Primero localiza el servidor con IP Tracker."); return; }
+        if (IpIsGated(step) && !IpAccessOpen) { RPC_Error(info.Source, "Primero localiza el servidor con IP Tracker."); return; }
 
         if (!IsPhishing && current.authorizedRole == RoleType.Pentester && !ServerIdentified) { RPC_Error(info.Source, "Introduce primero el ID del servidor en la tablet."); return; }
         if (!IsPhishing && step >= 4 && TicketState != TicketStatus.Accepted) return;
+        if (IsPhishing && step == 1 && !TraceNodeLocated) { RPC_Error(info.Source, "Completa las tres fases de Signal Trace antes de enviar el reporte."); return; }
+        if (ParallelSqlMode && step == 6 && PentesterVerifiedSql) return;
         if (!IncidentEngine.TryEvaluate(Steps, step, current.authorizedRole, choice, mask, out bool correct, out int delta, out var feedback))
         { RPC_Error(info.Source, "Seleccion incompleta o invalida."); return; }
         float seconds = IsPhishing ? 0 : step == 0 ? definition.analysisSeconds : step == 4 ? definition.containmentSeconds : step == 5 ? definition.repairSeconds : step == 6 ? definition.verificationSeconds : 0;
@@ -220,7 +237,7 @@ public partial class CooperativeIncident : NetworkBehaviour
             {
                 // Same ticket storage and event stream; retain the four-step phishing contract.
                 TicketCount++;
-                Ticket = new IncidentTicket {Version=TicketCount,Seconds=Elapsed,Author=actor,Diagnosis=2,EvidenceMask=15,Severity=2,Recommendation=2,System=1,Comment="Remitente, enlace falso, urgencia y credenciales."};
+                Ticket = new IncidentTicket {Version=TicketCount,Seconds=Elapsed,Author=actor,Diagnosis=2,EvidenceMask=15,Severity=2,Recommendation=2,System=1,Comment="Remitente, enlace falso, urgencia y credenciales. Nodo: " + SignalTraceRules.NodeName};
                 TicketHistory.Set((TicketCount-1)%TicketHistory.Length,Ticket);TicketState=TicketStatus.Submitted;TicketUnlockedVersion=Ticket.Version;
                 Record(MissionEventKind.TicketSent,actor,0,"Reporte de phishing enviado al Administrador.");
                 Record(MissionEventKind.TicketReceived,Administrator,0,"Ticket recibido: revisar correo y proteger cuentas.");
@@ -230,14 +247,12 @@ public partial class CooperativeIncident : NetworkBehaviour
             Award(actor, reward);
             var kind = CurrentStep == 4 ? MissionEventKind.Contained : CurrentStep == 5 ? MissionEventKind.Repaired : CurrentStep == 6 ? MissionEventKind.Verified : MissionEventKind.Evidence;
             Record(kind, actor, reward, step.successFeedback);
-            CurrentStep = IncidentEngine.NextStep(Steps, CurrentStep, step);
-            Stage = IncidentEngine.StageFor(Steps, CurrentStep); WrongOnStep = HintMask = 0; RetryAfter = TickTimer.None;
-            if (Stage == IncidentStage.Resolved)
+            if (ParallelSqlMode && CurrentStep == 6)
             {
-                Phase = MissionPhase.Complete; EndedAt = Now;
-                int bonus = Mathf.Max(0, Scoring.cooperationBonus); Score += bonus;
-                Record(MissionEventKind.Resolved, PlayerRef.None, bonus, IsPhishing ? "Respuesta al phishing verificada en equipo." : "Servicio restaurado tras verificacion cooperativa.");
+                PentesterVerifiedSql = true;
+                if (!AdminVerifiedSql) { Revision++; return; }
             }
+            AdvanceAfterSuccess(step);
         }
         else
         {
@@ -246,6 +261,31 @@ public partial class CooperativeIncident : NetworkBehaviour
             Record(MissionEventKind.Error, actor, -paid, step.failureFeedback);
             if (step.penaltyDelay > 0) RetryAfter = TickTimer.CreateFromSeconds(Runner, step.penaltyDelay);
         }
+        Revision++;
+    }
+    private void AdvanceAfterSuccess(IncidentStep step)
+    {
+        CurrentStep = IncidentEngine.NextStep(Steps, CurrentStep, step);
+        Stage = IncidentEngine.StageFor(Steps, CurrentStep); WrongOnStep = HintMask = 0; RetryAfter = TickTimer.None;
+        if (Stage != IncidentStage.Resolved) return;
+        Phase = MissionPhase.Complete; EndedAt = Now;
+        int bonus = Mathf.Max(0, Scoring.cooperationBonus); Score += bonus;
+        Record(MissionEventKind.Resolved, PlayerRef.None, bonus, IsPhishing ? "Respuesta al phishing verificada en equipo." : "Servicio restaurado tras verificacion cooperativa.");
+    }
+    public void VerifySqlService(int selectedSystem)
+    {
+        if (IsOnline) { ClearError(); RPC_VerifySqlService(IncidentNumber, Ticket.Version, selectedSystem); }
+    }
+    [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+    public void RPC_VerifySqlService(int incident, int ticketVersion, int system, RpcInfo info = default)
+    {
+        if (!HasStateAuthority || !ParallelSqlMode || !TeamReady || incident != IncidentNumber || CurrentStep != 6 || AdminVerifiedSql ||
+            !Active(info.Source) || info.Source != Administrator || RoleManager.Instance.GetRole(info.Source) != RoleType.Admin ||
+            TicketState != TicketStatus.Accepted || Ticket.Version != ticketVersion || !IpAccessOpen || !IsNear(info.Source, RoleType.Admin, out _)) return;
+        if (system != Ticket.System || system != 0) { RPC_Error(info.Source, "Comprueba el servicio autorizado en el reporte."); return; }
+        AdminVerifiedSql = true;
+        Record(MissionEventKind.Verified, info.Source, 0, "Administrador: acceso legitimo al portal confirmado.");
+        if (PentesterVerifiedSql && TryGetStep(out var step)) AdvanceAfterSuccess(step);
         Revision++;
     }
     private void Award(PlayerRef actor, int points) { Score += points; if (actor == Investigator) PentesterPoints += points; else if (actor == Administrator) AdminPoints += points; }
@@ -323,6 +363,9 @@ public partial class CooperativeIncident : NetworkBehaviour
     {
         if (!HasStateAuthority || Finished || Phase == MissionPhase.Waiting) return;
         CancelOperation("Operacion cancelada por desconexion.");
+        AbortSignalTrace();
+        AbortNetworkRouting();
+        AbortCircuitRepair();
         if (Phase == MissionPhase.Tutorial) TutorialSeconds = Mathf.Max(0, Now - TutorialStartedAt);
         Phase = MissionPhase.Interrupted; EndedAt = Now; Revision++;
         Record(MissionEventKind.Disconnected, PlayerRef.None, 0, reason);
