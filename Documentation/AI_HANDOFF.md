@@ -1,3 +1,15 @@
+## WebGL itch.io — recuperación Codex → Claude (2026-12-04)
+
+Rama `feature/webgl-itchio` (HEAD `1e7aefd`, sin commits propios: todo el trabajo Web está sin registrar). Codex agotó su cuota después de generar la build y escribir `WEBGL_ITCHIO_DEPLOYMENT.md`. Claude retomó desde una sesión **sin terminal**, así que auditó por lectura y no ejecutó Unity, Git, PowerShell, Python ni navegador. No se modificó código C#, escenas, prefabs, paquetes ni ajustes de Unity.
+
+Estado heredado: perfil `CyberDefenseCoop Web ItchIO`, plantilla `CyberDefenseItch`, `WebBrowserSupport.cs`, `WebRenderPipeline.asset`, `Tools/WebGL/PackageWebGL.py` y una build de 5 archivos (57,40 MiB) en `Builds/WebGL-ItchIO/`. Análisis estático de la build: escenas Menu, Game y Environment 1; `CMPSETUP_COMPLETE` activo; ocho vistas, tablet, tutorial (44 clips), Voice y `WebBrowserSupport` presentes; App ID de Fusion, Voice y Chat configurados.
+
+Hallazgos: (1) el botón Switch Scene exige `Environment 2` (índice 3), que no estaba en la build Web; (2) el perfil Web se guardó 26 minutos después de la build; (3) `Builds/` no estaba en `.gitignore`; (4) iconos de interfaz sin comprimir ocupan unos 45 MiB de memoria de textura.
+
+Correcciones autorizadas por el usuario y aplicadas **por edición de texto, sin compilar ni probar**: `Environment 2.unity` añadida como cuarta escena de `Assets/Settings/Build Profiles/CyberDefenseCoop Web ItchIO.asset` (índices 0–3, iguales a Windows; la lista global de Windows no se tocó) y `/Builds/` añadida a `.gitignore` tras comprobar en `.git/index` que no hay nada rastreado bajo `Builds/`. No se tocaron texturas, calidad gráfica, minijuegos, red, tablet ni tutorial. Sin commit, push ni merge. El usuario reconstruirá y empaquetará.
+
+**Pendiente (requiere ejecutar):** reconstruir con el perfil corregido (la build actual no incluye `Environment 2`); `PackageWebGL.py package` (aún no existen el ZIP ni el manifest); `Tests/Mission/Run.ps1`, `ValidateAll8Views`, `Validate()`, `ValidateMissionNetworkBudget()`, consola y `git diff --check`; QA de navegador con dos clientes y Voice en el iframe real de itch.io. Documentos: [compatibilidad](WEBGL_01_COMPATIBILITY.md), [optimización](WEBGL_02_OPTIMIZATION.md), [informe de build y comandos](WEBGL_03_BUILD_REPORT.md), [QA multijugador](WEBGL_04_MULTIPLAYER_QA.md) y [despliegue](WEBGL_ITCHIO_DEPLOYMENT.md). No se publicó, ni se hizo push o merge.
+
 ## V7.5.6 — Tablet UX guiada (2026-12-04)
 
 Rama feature/tablet-ux-guided-v7.5.6. Circuit Repair conserva la pieza visible con marco de selección, Simón usa ayuda lateral compacta y las vistas de juego ocultan Ver detalles. Tickets prioriza estado, remitente, incidente y acción. Las ocho guías locales observan el progreso existente. Compilación Unity, validadores y 316 comprobaciones con stubs pasan. [Reporte y pendientes](V7_5_6_TABLET_UX_GUIDED.md).

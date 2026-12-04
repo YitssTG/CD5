@@ -1,3 +1,7 @@
+## WebGL itch.io — recuperación (2026-12-04)
+
+Rama `feature/webgl-itchio`. Build Web generada por Codex en `Builds/WebGL-ItchIO/` (57,40 MiB, 5 archivos), sin ZIP, sin validadores re-ejecutados y sin QA de navegador. Claude auditó por lectura (sin terminal). Con autorización del usuario se añadió `Environment 2` como cuarta escena del perfil Web y `/Builds/` a `.gitignore`, por edición de texto, sin compilar ni probar; la build existente hay que reconstruirla. Detalle y comandos pendientes en [WEBGL_03_BUILD_REPORT.md](WEBGL_03_BUILD_REPORT.md); pruebas en [WEBGL_04_MULTIPLAYER_QA.md](WEBGL_04_MULTIPLAYER_QA.md).
+
 ## V7.5.5 — Segunda iteración Minimal Tech (2026-12-04)
 
 Tema mate para tablet y marcos de los ocho minijuegos, Open Sans general y datos técnicos monoespaciados. Diagnóstico con decisiones obligatorias en tarjetas, código de ticket destacado, estados y controles compactos. Auditoría de reglas y callbacks sin cambios funcionales adicionales. [Informe](V7_5_5_07_MINIMAL_TECH_ITERATION_2.md).

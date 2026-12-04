@@ -1,3 +1,7 @@
+## WebGL itch.io — recuperación (2026-12-04)
+
+Rama `feature/webgl-itchio`. Build Web generada por Codex en `Builds/WebGL-ItchIO/` (57,40 MiB, 5 archivos), sin ZIP, sin validadores re-ejecutados y sin QA de navegador. Claude auditó por lectura (sin terminal). Con autorización del usuario se añadió `Environment 2` como cuarta escena del perfil Web y `/Builds/` a `.gitignore`, por edición de texto, sin compilar ni probar; la build existente hay que reconstruirla. Detalle y comandos pendientes en [WEBGL_03_BUILD_REPORT.md](WEBGL_03_BUILD_REPORT.md); pruebas en [WEBGL_04_MULTIPLAYER_QA.md](WEBGL_04_MULTIPLAYER_QA.md).
+
 ## V7.5.6 — Tablet UX guiada (2026-12-04)
 
 Rama feature/tablet-ux-guided-v7.5.6. Circuit Repair conserva la pieza visible con marco de selección, Simón usa ayuda lateral compacta y las vistas de juego ocultan Ver detalles. Tickets prioriza estado, remitente, incidente y acción. Las ocho guías locales observan el progreso existente. Compilación Unity, validadores y 316 comprobaciones con stubs pasan. [Reporte y pendientes](V7_5_6_TABLET_UX_GUIDED.md).

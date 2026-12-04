@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{{ PRODUCT_NAME }}} · Web experimental</title>
+  <style>
+    :root{color-scheme:dark;font:14px system-ui,sans-serif;color:#e2e8f0;background:#0b151c}
+    *{box-sizing:border-box} body{margin:0;min-height:100vh;display:flex;flex-direction:column}
+    header{display:flex;align-items:center;gap:12px;padding:8px 16px;background:#13262f;border-bottom:1px solid #29414b;flex-wrap:wrap}
+    header strong{margin-right:auto} button{font:inherit;color:#e2e8f0;background:#13262f;border:1px solid #29414b;border-radius:6px;padding:7px 12px;cursor:pointer}
+    button:hover,button:focus-visible{border-color:#5eead4;outline:2px solid #5eead4;outline-offset:2px} button:disabled{opacity:.55;cursor:wait}
+    main{position:relative;flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
+    #game{width:100%;height:calc(100vh - 88px);background:#0b151c;display:block;outline:none}
+    #game:fullscreen{width:100vw;height:100vh} #load{position:absolute;text-align:center;padding:24px;max-width:520px;background:#13262f;border:1px solid #29414b;border-radius:10px}
+    progress{width:100%;accent-color:#5eead4;margin-top:12px} #start{margin-top:12px;border-color:#5eead4;color:#5eead4}
+    footer{font-size:12px;color:#94a3b8;padding:6px 16px;min-height:32px} #status{color:#fbbf24} #error{color:#f87171;white-space:pre-wrap}
+  </style>
+</head>
+<body>
+  <header><strong>CyberDefenseCoop <small>· Web experimental</small></strong><button id="mic">Habilitar micrófono</button><button id="fullscreen">Pantalla completa</button></header>
+  <main><canvas id="game" width="1280" height="720" tabindex="0" aria-label="CyberDefenseCoop"></canvas>
+    <section id="load" aria-live="polite"><strong>CyberDefenseCoop</strong><p>Dos jugadores · auriculares recomendados</p><p>Haz clic para iniciar el juego y activar su audio.</p><button id="start">Iniciar juego</button><progress id="progress" value="0" max="1" hidden></progress><p id="error"></p></section>
+  </main>
+  <footer>TAB: tablet · F1: puntero · V: hablar · ESC: liberar ratón. <span id="status" role="status">Haz clic en el juego para darle el foco.</span></footer>
+  <script>
+    const canvas=document.getElementById('game'), status=document.getElementById('status');
+    let player=null;
+    // Cancel browser defaults, while allowing Unity to receive the original events.
+    for(const type of ['keydown','keyup']) window.addEventListener(type,event=>{
+      if(document.activeElement===canvas && !event.ctrlKey && !event.altKey && !event.metaKey && ['Tab','F1','F2','F3'].includes(event.key)) event.preventDefault();
+    },true);
+    canvas.addEventListener('pointerdown',()=>canvas.focus());
+    canvas.addEventListener('contextmenu',event=>event.preventDefault());
+    document.getElementById('fullscreen').onclick=()=>{if(player){player.SetFullscreen(1);canvas.focus();}};
+    document.getElementById('mic').onclick=async()=>{
+      const button=document.getElementById('mic');button.disabled=true;
+      try{
+        if(!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) throw new Error('Se requiere HTTPS (o localhost) y permiso de micrófono del navegador.');
+        const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+        stream.getTracks().forEach(track=>track.stop());
+        if(player) player.SendMessage('WebBrowserSupport','RetryMicrophone');
+        status.textContent='Permiso concedido. Mantén V para hablar dentro de la sala.';
+        button.textContent='Reintentar micrófono';
+      }catch(error){status.textContent='Micrófono no disponible: '+error.message;}
+      finally{button.disabled=false;if(player)canvas.focus();}
+    };
+    document.addEventListener('visibilitychange',()=>{status.textContent=document.hidden?'Pestaña en segundo plano: el navegador puede suspender la conexión.':'Mantén esta pestaña visible durante la partida.';});
+    document.getElementById('start').onclick=()=>{
+      document.getElementById('start').disabled=true;document.getElementById('progress').hidden=false;
+      const config={
+        dataUrl:'Build/{{{ DATA_FILENAME }}}',frameworkUrl:'Build/{{{ FRAMEWORK_FILENAME }}}',codeUrl:'Build/{{{ CODE_FILENAME }}}',
+        streamingAssetsUrl:'StreamingAssets',companyName:{{{ JSON.stringify(COMPANY_NAME) }}},productName:{{{ JSON.stringify(PRODUCT_NAME) }}},productVersion:{{{ JSON.stringify(PRODUCT_VERSION) }}},
+        devicePixelRatio:Math.min(window.devicePixelRatio||1,1.5),
+        showBanner:(message,type)=>{if(type==='error')document.getElementById('error').textContent=message;else console.warn(message);}
+      };
+      const script=document.createElement('script');script.src='Build/{{{ LOADER_FILENAME }}}';
+      script.onerror=()=>{document.getElementById('error').textContent='No se pudo cargar el juego. Recarga la página para reintentar.';};
+      script.onload=()=>createUnityInstance(canvas,config,value=>{document.getElementById('progress').value=value;}).then(instance=>{
+        player=instance;document.getElementById('load').hidden=true;canvas.focus();status.textContent='Mantén esta pestaña visible durante la partida.';
+      }).catch(error=>{document.getElementById('error').textContent=String(error);});
+      document.body.appendChild(script);
+    };
+  </script>
+</body>
+</html>
