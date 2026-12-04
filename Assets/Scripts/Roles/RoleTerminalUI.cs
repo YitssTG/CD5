@@ -540,16 +540,18 @@ public partial class RoleTerminalUI : MonoBehaviour
     private void BuildCompletionBanner()
     {
         var banner = UIFactory.CreatePanel("Minigame completion", panel.transform,
-            new Vector2(.27f, .39f), new Vector2(.73f, .55f),
+            new Vector2(.08f, .94f), new Vector2(.72f, .995f),
             new Color(.03f, .18f, .15f, .96f), 0, currentSkin);
         var image = banner.GetComponent<Image>();
         var art = CyberDefense.UI.MinigameArtCatalog.Load();
         if (art != null && art.cardGreen != null)
             CyberDefense.UI.MinigameUiFx.ApplySprite(banner, art.cardGreen, Color.white, true);
         image.raycastTarget = false;
-        completionText = Text(banner.transform, "", .04f, .12f, .92f, .76f, 30);
+        completionText = FieldUI.Text(banner.transform, "Completion message", "", 25, .04f, .08f, .96f, .92f);
+        completionText.textWrappingMode = TextWrappingModes.NoWrap;
+        completionText.fontStyle = FontStyles.Bold;
         completionText.alignment = TextAlignmentOptions.Center;
-        completionText.color = CyberDefense.UI.CyberPalette.Green;
+        completionText.color = FieldUI.White;
         completionText.raycastTarget = false;
         completionGroup = banner.AddComponent<CanvasGroup>();
         completionGroup.blocksRaycasts = false;
@@ -569,7 +571,7 @@ public partial class RoleTerminalUI : MonoBehaviour
             completionRouting = mission.RoutingValidated;
             completionCircuit = mission.CircuitValidated;
             pendingCompletion = null;
-            if (completionGroup != null) completionGroup.gameObject.SetActive(false);
+            HideCompletionBanner();
             return;
         }
         if (mission.CurrentStep > completionStep && mission.TryGetStepAt(completionStep, out var previous) && previous.HasMinigame)
@@ -601,11 +603,19 @@ public partial class RoleTerminalUI : MonoBehaviour
         }
         if (completionGroup == null || !completionGroup.gameObject.activeSelf) return;
         float remaining = completionUntil - Time.unscaledTime;
-        if (remaining <= 0f) { completionGroup.gameObject.SetActive(false); return; }
+        if (remaining <= 0f) { HideCompletionBanner(); return; }
         float alpha = Mathf.Min(1f, (1.35f - remaining) * 6f, remaining * 5f);
         completionGroup.alpha = alpha;
+        title.alpha = 1f - alpha;
         float scale = Mathf.Lerp(.93f, 1f, Mathf.Clamp01((1.35f - remaining) * 5f));
         completionGroup.transform.localScale = new Vector3(scale, scale, 1f);
+    }
+
+    private void HideCompletionBanner()
+    {
+        if (completionGroup == null) return;
+        completionGroup.gameObject.SetActive(false);
+        title.alpha = 1f;
     }
 
     private void Build()
@@ -631,7 +641,7 @@ public partial class RoleTerminalUI : MonoBehaviour
         scrollGo.AddComponent<RectMask2D>(); var bg=scrollGo.AddComponent<Image>();bg.color=new Color(0,0,0,.1f);
         var content=new GameObject("Content",typeof(RectTransform),typeof(ContentSizeFitter));content.transform.SetParent(scrollGo.transform,false);
         var cr=content.GetComponent<RectTransform>();cr.anchorMin=new Vector2(0,1);cr.anchorMax=Vector2.one;cr.pivot=new Vector2(.5f,1);cr.offsetMin=cr.offsetMax=Vector2.zero;
-        body=content.AddComponent<TextMeshProUGUI>();body.fontSize=23;body.color=currentSkin.bodyColor;body.richText=false;body.alignment=TextAlignmentOptions.TopLeft;body.margin=new Vector4(12f,8f,12f,8f);body.lineSpacing=4f;
+        body=content.AddComponent<TextMeshProUGUI>();body.fontSize=23;body.color=currentSkin.bodyColor;body.richText=false;body.raycastTarget=false;body.alignment=TextAlignmentOptions.TopLeft;body.margin=new Vector4(12f,8f,12f,8f);body.lineSpacing=4f;
         var tabletFont=Resources.Load<TMP_FontAsset>("FieldTerminalMono");if(tabletFont!=null)body.font=tabletFont;else if(currentSkin.font!=null)body.font=currentSkin.font;
         content.GetComponent<ContentSizeFitter>().verticalFit=ContentSizeFitter.FitMode.PreferredSize;
         var scroll=scrollGo.GetComponent<ScrollRect>();scroll.viewport=sr;scroll.content=cr;scroll.horizontal=false;scroll.movementType=ScrollRect.MovementType.Clamped;scroll.scrollSensitivity=35;
@@ -648,7 +658,7 @@ public partial class RoleTerminalUI : MonoBehaviour
         error=Text(panel.transform,"",.04f,.12f,.57f,.045f,20);error.color=currentSkin.errorColor;
         var bar=UIFactory.CreatePanel("Progress",panel.transform,new Vector2(.04f,.08f),new Vector2(.61f,.11f),new Color(.1f,.15f,.2f),0,currentSkin);
         var fill=UIFactory.CreatePanel("Fill",bar.transform,Vector2.zero,Vector2.one,currentSkin.titleColor,0,currentSkin);progress=fill.GetComponent<Image>();
-        progressLabel=Text(bar.transform,"",.01f,0,.98f,1,18);progressLabel.alignment=TextAlignmentOptions.Center;
+        progressLabel=Text(bar.transform,"",.01f,0,.98f,1,18);progressLabel.alignment=TextAlignmentOptions.Center;FieldUI.FitText(progressLabel,18,15);
         form=UIFactory.CreatePanel("Ticket draft",panel.transform,new Vector2(.04f,.28f),new Vector2(.96f,.83f),currentSkin.panelBackground,0,currentSkin);
         Text(form.transform,"DIAGNOSTICO • pulsa para elegir",0,.88f,.48f,.1f,22);
         Text(form.transform,"EVIDENCIAS • seleccion multiple",.51f,.88f,.49f,.1f,22);

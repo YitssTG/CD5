@@ -12,7 +12,7 @@ public static class V753VisualPreview
     private static readonly string[] Names =
     {
         "SignalTrace", "NetworkRouting", "CircuitRepair", "BruteForce",
-        "SqlDiagnosis", "PhishingInspection", "IpTracker", "SimonDice"
+        "SqlDiagnosis", "PhishingInspection", "IpTracker", "SimonDice", "NetworkRouting_Phase5"
     };
     private static readonly BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
     private static GameObject root;
@@ -22,18 +22,18 @@ public static class V753VisualPreview
     private static bool waitingForNext;
     private static double nextCaptureAt;
 
-    [MenuItem("CyberDefense/V7.5.3/Preview siguiente vista")]
+    [MenuItem("CyberDefense/V7.5.4/Preview siguiente vista")]
     public static void Next()
     {
-        if (!EditorApplication.isPlaying) { Debug.LogWarning("[V7.5.3] Entra en Play Mode para abrir la vista previa."); return; }
+        if (!EditorApplication.isPlaying) { Debug.LogWarning("[V7.5.4] Entra en Play Mode para abrir la vista previa."); return; }
         Ensure();
         Show((index + 1) % Names.Length);
     }
 
-    [MenuItem("CyberDefense/V7.5.3/Capturar ocho vistas")]
+    [MenuItem("CyberDefense/V7.5.4/Capturar vistas y fase 5")]
     public static void CaptureAll()
     {
-        if (!EditorApplication.isPlaying) { Debug.LogWarning("[V7.5.3] Entra en Play Mode para capturar."); return; }
+        if (!EditorApplication.isPlaying) { Debug.LogWarning("[V7.5.4] Entra en Play Mode para capturar."); return; }
         Ensure();
         captureIndex = 0;
         waitingForNext = false;
@@ -43,7 +43,7 @@ public static class V753VisualPreview
         EditorApplication.update += CaptureTick;
     }
 
-    [MenuItem("CyberDefense/V7.5.3/Cerrar vista previa")]
+    [MenuItem("CyberDefense/V7.5.4/Cerrar vista previa")]
     public static void Close()
     {
         EditorApplication.update -= CaptureTick;
@@ -65,11 +65,11 @@ public static class V753VisualPreview
             nextCaptureAt = EditorApplication.timeSinceStartup + 1.0;
             return;
         }
-        string directory = Path.Combine(Directory.GetCurrentDirectory(), "Screenshots");
+        string directory = Path.Combine(Directory.GetCurrentDirectory(), "Screenshots", "V7_5_4", $"{Screen.width}x{Screen.height}");
         Directory.CreateDirectory(directory);
-        string path = Path.Combine(directory, "V7_5_3_Preview_" + Names[captureIndex] + ".png");
+        string path = Path.Combine(directory, "V7_5_4_Preview_" + Names[captureIndex] + ".png");
         ScreenCapture.CaptureScreenshot(path);
-        Debug.Log("[V7.5.3] Captura solicitada: " + path);
+        Debug.Log("[V7.5.4] Captura solicitada: " + path);
         captureIndex++;
         if (captureIndex >= Names.Length)
         {
@@ -84,7 +84,7 @@ public static class V753VisualPreview
     private static void Ensure()
     {
         if (root != null && views != null) return;
-        root = new GameObject("V7.5.3 visual QA preview", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+        root = new GameObject("V7.5.4 visual QA preview", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
         var canvas = root.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 5000;
@@ -116,13 +116,15 @@ public static class V753VisualPreview
                 head.offsetMin = head.offsetMax = Vector2.zero;
                 ((TMP_Text)typeof(SignalTraceView).GetField("phaseLabel", Private).GetValue(view)).text = "FASE 1/3";
             }
-            else if (i == 1)
+            else if (i == 1 || i == 8)
             {
                 var view = go.AddComponent<NetworkRoutingView>();
                 view.Build();
-                typeof(NetworkRoutingView).GetMethod("LayoutNodes", Private).Invoke(view, new object[] { 0 });
-                ((TMP_Text)typeof(NetworkRoutingView).GetField("statusLabel", Private).GetValue(view)).text = "FASE 1/5 · 0/3 FIJAS · 4 INT.";
-                ((TMP_Text)typeof(NetworkRoutingView).GetField("attemptsLabel", Private).GetValue(view)).text = "Fase: 1/5\nRutas: 0/3\nFijas: 0/3\nIntentos: 4";
+                int phase = i == 8 ? NetworkRoutingRules.PhaseCount - 1 : 0;
+                int sources = NetworkRoutingRules.SourceCount(phase);
+                typeof(NetworkRoutingView).GetMethod("LayoutNodes", Private).Invoke(view, new object[] { phase });
+                ((TMP_Text)typeof(NetworkRoutingView).GetField("statusLabel", Private).GetValue(view)).text = $"FASE {phase + 1}/5 · 0/{sources} FIJAS · 4 INT.";
+                ((TMP_Text)typeof(NetworkRoutingView).GetField("attemptsLabel", Private).GetValue(view)).text = $"Fase: {phase + 1}/5\nRutas: 0/{sources}\nFijas: 0/{sources}\nIntentos: 4";
             }
             else if (i == 2)
             {
@@ -169,14 +171,14 @@ public static class V753VisualPreview
             else go.AddComponent<PhishingMemoryView>().Build(() => {});
             go.SetActive(false);
         }
-        Debug.Log("[V7.5.3] Ocho vistas creadas para inspección de layout en Play Mode. No es partida Fusion.");
+        Debug.Log("[V7.5.4] Vistas creadas para inspección de layout en Play Mode. No es partida Fusion.");
     }
 
     private static void Show(int next)
     {
         for (int i = 0; i < views.Length; i++) views[i].SetActive(i == next);
         index = next;
-        Debug.Log("[V7.5.3] Vista previa " + Names[index]);
+        Debug.Log("[V7.5.4] Vista previa " + Names[index]);
     }
 }
 

@@ -48,18 +48,19 @@ public class IpTrackerView : MonoBehaviour
         if (sharedArt != null && sharedArt.iconWifi != null)
             MinigameUiFx.IconSprite(transform, "IpWifiIcon", sharedArt.iconWifi, .035f, .91f, .078f, .98f, CyberPalette.Cyan);
         title = FieldUI.Text(transform, "Title", "IP TRACKER / ACCESO AL SERVIDOR", 28, .09f, .905f, .50f, .99f, FieldUI.Cyan, true);
-        penalty = FieldUI.Text(transform, "Penalty", "", 26, .50f, .905f, .66f, .99f, FieldUI.Red, true); penalty.alignment = TextAlignmentOptions.TopRight;
-        timer = FieldUI.Text(transform, "Timer", "", 36, .66f, .905f, .965f, .99f, FieldUI.White, true); timer.alignment = TextAlignmentOptions.TopRight;
+        title.alignment = TextAlignmentOptions.Center;
+        penalty = FieldUI.Text(transform, "Penalty", "", 26, .50f, .905f, .66f, .99f, FieldUI.Red, true); penalty.alignment = TextAlignmentOptions.Center;
+        timer = FieldUI.Text(transform, "Timer", "", 36, .66f, .905f, .965f, .99f, FieldUI.White, true); timer.alignment = TextAlignmentOptions.Center;
         var bar = FieldUI.Panel(transform, "Time track", .035f, .868f, .965f, .886f, FieldUI.PanelColor);
         timeFill = FieldUI.Panel(bar.transform, "Time fill", 0, 0, 1, 1, FieldUI.Cyan).GetComponent<Image>();
 
         var target = FieldUI.Panel(transform, "Target address", .035f, .735f, .965f, .855f);
         if (sharedArt != null && sharedArt.cardGreen != null)
             MinigameUiFx.ApplySprite(target, sharedArt.cardGreen, new Color(0.75f, 1f, 0.85f, 0.9f), true);
-        var targetLabel = FieldUI.Text(target.transform, "Label", "BUSCA ESTA DIRECCIÓN IP EN LA MATRIZ", 19, .03f, .62f, .97f, .96f, FieldUI.Muted, true);
+        var targetLabel = FieldUI.Text(target.transform, "Label", "BUSCA ESTA DIRECCIÓN IP EN LA MATRIZ", 19, .03f, .59f, .97f, .87f, FieldUI.Muted, true);
         targetLabel.alignment = TextAlignmentOptions.Center;
-        ipText = FieldUI.Text(target.transform, "IP", "", 46, .03f, .04f, .68f, .64f, FieldUI.Green, true); ipText.alignment = TextAlignmentOptions.Center;
-        serverText = FieldUI.Text(target.transform, "Server", "", 22, .70f, .10f, .97f, .90f, FieldUI.Cyan, true); serverText.alignment = TextAlignmentOptions.TopRight;
+        ipText = FieldUI.Text(target.transform, "IP", "", 44, .03f, .10f, .68f, .59f, FieldUI.Green, true); ipText.alignment = TextAlignmentOptions.Center;
+        serverText = FieldUI.Text(target.transform, "Server", "", 20, .69f, .04f, .97f, .60f, FieldUI.Cyan, true); serverText.alignment = TextAlignmentOptions.Center;
 
         var matrix = FieldUI.Panel(transform, "IP matrix", .035f, .20f, .67f, .725f, FieldUI.Hex("080F14"));
         if (sharedArt != null && sharedArt.panelTechA != null)
@@ -83,10 +84,11 @@ public class IpTrackerView : MonoBehaviour
                 if (sharedArt != null && sharedArt.pulseRingGreen != null) { attemptDots[i].sprite = sharedArt.pulseRingGreen; attemptDots[i].preserveAspect = true; }
             }
         missesText = FieldUI.Text(info.transform, "Misses", "", 18, .06f, .67f, .94f, .77f, FieldUI.Muted);
-        FieldUI.Text(info.transform, "Guide heading", "AYUDA / CONTROLES", 18, .06f, .58f, .94f, .65f, FieldUI.Cyan, true);
+        missesText.alignment = TextAlignmentOptions.Center;
+        FieldUI.Text(info.transform, "Guide heading", "AYUDA / CONTROLES", 18, .06f, .58f, .94f, .67f, FieldUI.Cyan, true).alignment = TextAlignmentOptions.Center;
         guide = FieldUI.Text(info.transform, "Guide", "", 19, .06f, .05f, .94f, .57f, FieldUI.White);
         guide.alignment = TextAlignmentOptions.TopLeft;
-        guide.margin = new Vector4(12f, 10f, 10f, 8f);
+        guide.margin = new Vector4(6f, 4f, 6f, 4f);
 
         var selectorInfo = FieldUI.Panel(transform, "Selector readout", .035f, .125f, .67f, .195f, FieldUI.PanelColor);
         if (sharedArt != null && sharedArt.cardSlate != null)

@@ -1,3 +1,7 @@
+## V7.5.4 — Pulido visual (2026-12-04)
+
+Pulido de tablet y ocho minijuegos en la rama feature/visual-polish-v7.5.4. Unity Pipeline completó la compilación y el validador registró 8_VIEWS_OK; catalog=OK. El harness con stubs pasó 321 comprobaciones. Queda pendiente probar el flujo de tablet y completado con dos clientes y ambos idiomas. [Informe y QA](V7_5_4_VISUAL_POLISH.md).
+
 ## V7.5.3 — Cierre Codex → Antigravity (2026-12-04)
 
 Rama `feature/opencode-continuation`. Se recuperó el trabajo local de Codex (sin revertir ni reiniciar) y se completó V7.5.3:

@@ -45,8 +45,9 @@ public class PhishingMemoryView : MonoBehaviour
             MinigameUiFx.IconSprite(transform, "SimonChipIcon", sharedArt.iconChip, .035f, .885f, .082f, .96f, CyberPalette.Cyan);
 
         heading = Text("SIMON DICE / INTEGRIDAD DEL SERVIDOR", sharedArt != null && sharedArt.iconChip != null ? .092f : .04f, .88f, .59f, .08f, 26, cellCyan);
+        heading.alignment = TextAlignmentOptions.Center;
         score = Text("", .69f, .89f, .27f, .07f, 20, muted);
-        score.alignment = TextAlignmentOptions.Right;
+        score.alignment = TextAlignmentOptions.Center;
         Text("PROTOCOLO DE RECUPERACION (5x5)", .04f, .82f, .50f, .05f, 16, muted);
 
         // 5x5 dark-tech matrix with cyan illumination and smooth animation targets.
@@ -101,7 +102,7 @@ public class PhishingMemoryView : MonoBehaviour
         for (int i = 0; i < cells.Length; i++)
         {
             if (cells[i] == null) continue;
-            Color displayColor = cells[i].image.sprite != null ? Color.Lerp(Color.white, targetColors[i], .35f) : targetColors[i];
+            Color displayColor = cells[i].image.sprite != null ? Color.Lerp(Color.white, targetColors[i], .78f) : targetColors[i];
             cells[i].image.color = Color.Lerp(cells[i].image.color, displayColor, dt);
             float s = Mathf.Lerp(cells[i].transform.localScale.x, targetScales[i], dt);
             cells[i].transform.localScale = new Vector3(s, s, 1f);
@@ -113,6 +114,7 @@ public class PhishingMemoryView : MonoBehaviour
         var t = UIFactory.CreateText(value, transform, value, size, new Vector2(x, y), new Vector2(x + w, y + h), value.Contains("\n") ? TextAlignmentOptions.TopLeft : TextAlignmentOptions.MidlineLeft, color, null);
         t.raycastTarget = false;
         t.richText = false;
+        FieldUI.FitText(t, size);
         return t;
     }
 
@@ -141,7 +143,7 @@ public class PhishingMemoryView : MonoBehaviour
         b.image.sprite = null;
         b.image.type = Image.Type.Simple;
         var tmp = b.GetComponentInChildren<TMP_Text>();
-        tmp.fontSize = 18;
+        FieldUI.FitText(tmp, 20, 16);
         tmp.color = muted;
         b.onClick.AddListener(() => callback());
         var colors = b.colors;
@@ -276,7 +278,7 @@ public class PhishingMemoryView : MonoBehaviour
                 targetColors[i] = cellIdle;
                 targetScales[i] = 1f;
             }
-            cellLabels[i].color = isLit ? new Color(.02f, .07f, .1f) : muted;
+            cellLabels[i].color = isLit ? Color.white : muted;
         }
 
         for (int i = 0; i < roundBars.Length; i++)

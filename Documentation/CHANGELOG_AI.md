@@ -1,3 +1,7 @@
+## V7.5.4 — Pulido visual (2026-12-04)
+
+Ajustes de legibilidad, alineación, separación de elementos, contraste y aviso de éxito de la tablet y los ocho minijuegos. Previsualización de la fase 5 de Network Routing y exportación de capturas por resolución. Validación del Editor y 321 comprobaciones con stubs. [Informe y QA](V7_5_4_VISUAL_POLISH.md).
+
 ## 2026-12-04 — V7.5.3 cierre Codex → Antigravity
 
 - `NetworkRoutingRules.cs`, `CooperativeIncident.NetworkRouting.cs`, `NetworkRoutingView.cs`, `Tests/Mission/MissionTests.cs`: progresión corregida a 5 fases (`3→5`, `4→6`, `5→7`, `6→8`, `7→9`), empaquetado de 7 orígenes en 28 bits (`PackSubmission`/`UnpackSubmission`, `PackLockedDestinations`) y distribución adaptable.

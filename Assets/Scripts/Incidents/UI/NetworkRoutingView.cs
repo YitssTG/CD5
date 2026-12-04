@@ -57,9 +57,9 @@ public sealed class NetworkRoutingView : MonoBehaviour
         else
             FieldUI.Icon(transform, "connection", .035f, .88f, .09f, .98f, FieldUI.Cyan);
 
-        FieldUI.Text(transform, "Routing title", "NETWORK ROUTING // ENRUTAMIENTO", 23, .105f, .89f, .56f, .98f, CyberPalette.Cyan, true);
+        FieldUI.Text(transform, "Routing title", "NETWORK ROUTING // ENRUTAMIENTO", 23, .105f, .89f, .56f, .98f, CyberPalette.Cyan, true).alignment = TextAlignmentOptions.Center;
         statusLabel = FieldUI.Text(transform, "Routing status", "", 17, .56f, .89f, .96f, .98f, CyberPalette.White, true);
-        statusLabel.alignment = TextAlignmentOptions.Right;
+        statusLabel.alignment = TextAlignmentOptions.Center;
 
         var board = FieldUI.Panel(transform, "Routing board", .035f, .14f, .705f, .865f, FieldUI.Hex("07131B"));
         if (art != null && art.nrPanelGrid != null)
@@ -110,9 +110,9 @@ public sealed class NetworkRoutingView : MonoBehaviour
             pulseGo.SetActive(false);
         }
 
-        FieldUI.Text(board.transform, "Sources header", "ORIGEN", 17, .04f, .91f, .34f, .98f, FieldUI.Muted, true);
+        FieldUI.Text(board.transform, "Sources header", "ORIGEN", 17, .04f, .91f, .34f, .98f, FieldUI.Muted, true).alignment = TextAlignmentOptions.Center;
         var destHeader = FieldUI.Text(board.transform, "Dest header", "DESTINO", 17, .66f, .91f, .96f, .98f, FieldUI.Muted, true);
-        destHeader.alignment = TextAlignmentOptions.Right;
+        destHeader.alignment = TextAlignmentOptions.Center;
 
         Sprite[] srcIcons = art != null ? new[] { art.nrIconGlobe, art.nrIconNetwork, art.nrIconServer, art.nrIconDb, art.nrIconNetwork, art.nrIconServer, art.nrIconGlobe } : null;
 
@@ -126,7 +126,9 @@ public sealed class NetworkRoutingView : MonoBehaviour
                 .04f, bottom, .35f, top, () => OnSourceClicked(idx));
             if (art != null && art.cardSlate != null) MinigameUiFx.ApplySprite(sourceButtons[i].gameObject, art.cardSlate, Color.white, true);
             sourceTexts[i] = sourceButtons[i].GetComponentInChildren<TMP_Text>();
-            if (sourceTexts[i] != null) sourceTexts[i].fontSize = 18;
+            Anchor(sourceTexts[i].rectTransform, .23f, 0f, .79f, 1f);
+            sourceTexts[i].margin = new Vector4(2f, 1f, 2f, 1f);
+            FieldUI.FitText(sourceTexts[i], 19, 15);
             AddHoverHandlers(sourceButtons[i].gameObject, true, idx);
 
             if (srcIcons != null && srcIcons[i] != null)
@@ -143,7 +145,9 @@ public sealed class NetworkRoutingView : MonoBehaviour
                 .65f, .1f, .96f, .18f, () => OnDestClicked(idx));
             if (art != null && art.cardSlate != null) MinigameUiFx.ApplySprite(destButtons[i].gameObject, art.cardSlate, Color.white, true);
             destTexts[i] = destButtons[i].GetComponentInChildren<TMP_Text>();
-            if (destTexts[i] != null) destTexts[i].fontSize = 18;
+            Anchor(destTexts[i].rectTransform, .21f, 0f, .77f, 1f);
+            destTexts[i].margin = new Vector4(2f, 1f, 2f, 1f);
+            FieldUI.FitText(destTexts[i], 19, 15);
             AddHoverHandlers(destButtons[i].gameObject, false, idx);
             if (art != null && art.nrIconServer != null)
                 MinigameUiFx.IconSprite(destButtons[i].transform, "DstIcon", art.nrIconServer, .78f, .16f, .96f, .84f, CyberPalette.Cyan);
@@ -219,7 +223,6 @@ public sealed class NetworkRoutingView : MonoBehaviour
             float half = .34f / sourceCount;
             Anchor((RectTransform)sourceButtons[i].transform, .04f, center - half, .35f, center + half);
             Anchor(sourcePorts[i].rectTransform, .352f, center - .025f, .392f, center + .025f);
-            if (sourceTexts[i] != null) sourceTexts[i].fontSize = sourceCount >= 6 ? 15 : 18;
         }
         for (int i = 0; i < destButtons.Length; i++)
         {
@@ -231,7 +234,6 @@ public sealed class NetworkRoutingView : MonoBehaviour
             float half = .34f / destinationCount;
             Anchor((RectTransform)destButtons[i].transform, .65f, center - half, .96f, center + half);
             Anchor(destPorts[i].rectTransform, .608f, center - .025f, .648f, center + .025f);
-            if (destTexts[i] != null) destTexts[i].fontSize = destinationCount >= 8 ? 15 : 18;
         }
     }
 
@@ -510,7 +512,7 @@ public sealed class NetworkRoutingView : MonoBehaviour
             bool srcConnected = localConnections[i] >= 0;
 
             sourceButtons[i].interactable = canEdit && !srcLocked;
-            sourceTexts[i].text = srcLocked ? NetworkRoutingRules.SourceLabel(i) + "\n[FIJA]" : NetworkRoutingRules.SourceLabel(i);
+            sourceTexts[i].text = NetworkRoutingRules.SourceLabel(i);
             SetButtonTint(sourceButtons[i], srcLocked ? FieldUI.Hex("175B38") : srcSelected ? FieldUI.Hex("164C64") : srcConnected ? FieldUI.Hex("133444") : FieldUI.Hex("101D28"),
                 srcLocked ? CyberPalette.Green : srcSelected ? CyberPalette.Cyan : CyberPalette.White);
 
@@ -525,7 +527,7 @@ public sealed class NetworkRoutingView : MonoBehaviour
             bool dstLocked = IsDestLocked(current, i);
             int owner = FindSourceForDest(i);
             destButtons[i].interactable = canEdit && !dstLocked;
-            destTexts[i].text = dstLocked ? NetworkRoutingRules.DestinationLabel(i) + "\n[FIJA]" : NetworkRoutingRules.DestinationLabel(i);
+            destTexts[i].text = NetworkRoutingRules.DestinationLabel(i);
             SetButtonTint(destButtons[i], dstLocked ? FieldUI.Hex("175B38") : errFlash && owner < 0 ? FieldUI.Hex("4D1922") : owner >= 0 ? FieldUI.Hex("133444") : FieldUI.Hex("101D28"),
                 dstLocked ? CyberPalette.Green : CyberPalette.White);
 

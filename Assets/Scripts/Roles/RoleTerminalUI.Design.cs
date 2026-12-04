@@ -13,25 +13,30 @@ public partial class RoleTerminalUI
             MinigameUiFx.ApplySprite(panel,tabletArt.panelTechA,Color.white,true);
         else {panel.GetComponent<Image>().sprite=Resources.Load<Sprite>("ReferenceUI/fill");panel.GetComponent<Image>().color=tabletArt!=null&&tabletArt.panelTechA!=null?Color.white:FieldUI.Bg;}
         FieldUI.Icon(panel.transform,"safe",.025f,.94f,.065f,.995f);
-        title.rectTransform.anchorMin=new Vector2(.08f,.94f);title.rectTransform.anchorMax=new Vector2(.72f,.995f);title.fontSize=25;title.alignment=TextAlignmentOptions.Center;
-        deviceStatus=FieldUI.Text(panel.transform,"Device state","",17,.73f,.945f,.92f,.99f,FieldUI.Red,true);deviceStatus.alignment=TextAlignmentOptions.MidlineRight;
+        title.rectTransform.anchorMin=new Vector2(.08f,.94f);title.rectTransform.anchorMax=new Vector2(.72f,.995f);FieldUI.FitText(title,25,20);title.alignment=TextAlignmentOptions.Center;
+        deviceStatus=FieldUI.Text(panel.transform,"Device state","",17,.73f,.945f,.92f,.99f,FieldUI.Red,true);deviceStatus.alignment=TextAlignmentOptions.Center;
         string[] icons={"server","ticket","history","help"};for(int i=0;i<tabs.Length;i++){FieldUI.Icon(tabs[i].transform,icons[i],.035f,.15f,.16f,.85f);var label=tabs[i].GetComponentInChildren<TMP_Text>();label.rectTransform.anchorMin=new Vector2(.18f,0);label.rectTransform.anchorMax=Vector2.one;}
         dashboard=FieldUI.Panel(panel.transform,"Visual dashboard",.04f,.32f,.96f,.83f,FieldUI.Bg);dashboard.GetComponent<Image>().raycastTarget=false;if(tabletArt!=null&&tabletArt.panelTechB!=null)MinigameUiFx.ApplySprite(dashboard,tabletArt.panelTechB,Color.white,true);
         string[] cardNames={"Situation","Objective","Team","Evidence"};for(int i=0;i<4;i++){
             float x=i%2*.51f,y=i<2?.52f:0;var card=FieldUI.Panel(dashboard.transform,cardNames[i],x,y,x+.49f,y+.48f);if(tabletArt!=null&&tabletArt.cardSlate!=null)MinigameUiFx.ApplySprite(card,tabletArt.cardSlate,Color.white,true);
             cardIcons[i]=FieldUI.Icon(card.transform,icons[i],.035f,.74f,.13f,.95f);
-            cardTitles[i]=FieldUI.Text(card.transform,"Heading","",23,.17f,.73f,.96f,.95f,FieldUI.Cyan);
-            cardValues[i]=FieldUI.Text(card.transform,"Value","",24,.04f,.05f,.96f,.70f,FieldUI.White);
+            cardTitles[i]=FieldUI.Text(card.transform,"Heading","",23,.17f,.73f,.96f,.95f,FieldUI.Cyan);cardTitles[i].alignment=TextAlignmentOptions.Center;
+            cardValues[i]=FieldUI.Text(card.transform,"Value","",24,.04f,.05f,.96f,.70f,FieldUI.White);cardValues[i].alignment=TextAlignmentOptions.TopLeft;
         }
         ticketMeta=FieldUI.Panel(panel.transform,"Ticket metadata",.04f,.73f,.96f,.83f);if(tabletArt!=null&&tabletArt.cardCyan!=null)MinigameUiFx.ApplySprite(ticketMeta,tabletArt.cardCyan,Color.white,true);metadata=FieldUI.Text(ticketMeta.transform,"Metadata","",20,.02f,.05f,.98f,.95f,FieldUI.White,true);
         operationSteps=new Image[7];for(int i=0;i<7;i++)operationSteps[i]=FieldUI.Panel(panel.transform,"Operation step "+i,.04f+i*.132f,.252f,.165f+i*.132f,.26f,FieldUI.PanelColor).GetComponent<Image>();
-        // Reserve a full line on the physical tablet; do not shrink controls below legible size.
+        // Keep the shortcuts on a single line with a bounded font size.
         foot=FieldUI.Text(panel.transform,"Device footer","TAB Guardar · F1 Cursor · F2 Chat · F3 Equipo",34,.04f,.005f,.96f,.068f,FieldUI.White,true);
-        foot.enableAutoSizing=false;
+        FieldUI.FitText(foot,30,24);
         foot.textWrappingMode=TextWrappingModes.NoWrap;
         foot.overflowMode=TextOverflowModes.Ellipsis;
         foot.alignment=TextAlignmentOptions.Center;
-        if(tabletArt!=null&&tabletArt.panelTechB!=null)MinigameUiFx.ApplySprite(form,tabletArt.panelTechB,Color.white,true);
+        if(tabletArt!=null&&tabletArt.panelTechB!=null)
+        {
+            MinigameUiFx.ApplySprite(form,tabletArt.panelTechB,Color.white,true);
+            MinigameUiFx.ApplySprite(bodyViewport,tabletArt.panelTechB,Color.white,true);
+            bodyViewport.GetComponent<Image>().raycastTarget=true;
+        }
         if(tabletArt!=null&&tabletArt.cardSlate!=null)
         {
             MinigameUiFx.ApplySprite(identifier.gameObject,tabletArt.cardSlate,Color.white,true);

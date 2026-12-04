@@ -55,9 +55,9 @@ public sealed class CircuitRepairView : MonoBehaviour
         else
             FieldUI.Icon(transform, "connection", .035f, .88f, .09f, .98f, FieldUI.Cyan);
 
-        FieldUI.Text(transform, "Circuit title", "CIRCUIT REPAIR // CIRCUITO 5x5", 26, .105f, .89f, .66f, .98f, CyberPalette.Cyan, true);
+        FieldUI.Text(transform, "Circuit title", "CIRCUIT REPAIR // CIRCUITO 5x5", 26, .105f, .89f, .66f, .98f, CyberPalette.Cyan, true).alignment = TextAlignmentOptions.Center;
         statusLabel = FieldUI.Text(transform, "Circuit status", "", 21, .66f, .89f, .96f, .98f, CyberPalette.White, true);
-        statusLabel.alignment = TextAlignmentOptions.Right;
+        statusLabel.alignment = TextAlignmentOptions.Center;
 
         var boardContainer = FieldUI.Panel(transform, "Circuit 5x5 container", .035f, .14f, .66f, .865f, FieldUI.Hex("07131B"));
         boardContainer.AddComponent<RectMask2D>();
@@ -141,8 +141,9 @@ public sealed class CircuitRepairView : MonoBehaviour
             cellOverlayImages[i].raycastTarget = false;
             cellOverlayImages[i].enabled = false;
 
-            var badge = FieldUI.Text(btn.transform, "Badge", "", 20, .04f, .72f, .30f, .96f, CyberPalette.White, true);
+            var badge = FieldUI.Text(btn.transform, "Badge", "", 20, .04f, .67f, .33f, .96f, CyberPalette.White, true);
             badge.alignment = TextAlignmentOptions.Center;
+            badge.margin = Vector4.zero;
             badge.fontStyle = FontStyles.Bold;
             badge.raycastTarget = false;
             cellBadges[i] = badge;

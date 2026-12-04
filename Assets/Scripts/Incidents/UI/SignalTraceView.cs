@@ -46,9 +46,9 @@ public sealed class SignalTraceView : MonoBehaviour
         else
             FieldUI.Icon(transform, "connection", .035f, .88f, .09f, .98f, FieldUI.Cyan);
 
-        FieldUI.Text(transform, "Trace title", "SIGNAL TRACE // VLSI CIRCUIT BREAKER", 26, .105f, .89f, .68f, .98f, CyberPalette.Cyan, true);
+        FieldUI.Text(transform, "Trace title", "SIGNAL TRACE // VLSI CIRCUIT BREAKER", 26, .105f, .89f, .68f, .98f, CyberPalette.Cyan, true).alignment = TextAlignmentOptions.Center;
         phaseLabel = FieldUI.Text(transform, "Trace phase", "", 23, .69f, .89f, .96f, .98f, CyberPalette.White, true);
-        phaseLabel.alignment = TextAlignmentOptions.Right;
+        phaseLabel.alignment = TextAlignmentOptions.Center;
 
         // PCB Board container
         var board = FieldUI.Panel(transform, "Circuit grid", .035f, .145f, .705f, .865f, CyberPalette.PcbDark);
@@ -79,7 +79,7 @@ public sealed class SignalTraceView : MonoBehaviour
         glowRt.offsetMin = glowRt.offsetMax = Vector2.zero;
         signalGlowImage = glowGo.GetComponent<Image>();
         signalGlowImage.sprite = art != null && art.stPulses != null && art.stPulses.Length > 1 ? art.stPulses[1] : null;
-        signalGlowImage.color = new Color(0.2f, 1f, 0.9f, 0.45f);
+        signalGlowImage.color = new Color(0.2f, 1f, 0.9f, 0.28f);
         signalGlowImage.preserveAspect = true;
         signalGlowImage.raycastTarget = false;
 
@@ -494,7 +494,7 @@ public sealed class SignalTraceView : MonoBehaviour
         bool colliding = current.TraceState == SignalTraceState.Collision;
         signalImage.color = colliding ? CyberPalette.Red : CyberPalette.Cyan;
         if (signalGlowImage != null)
-            signalGlowImage.color = colliding ? new Color(1f, 0.25f, 0.3f, 0.7f) : new Color(0.2f, 1f, 0.9f, 0.55f);
+            signalGlowImage.color = colliding ? new Color(1f, 0.25f, 0.3f, 0.52f) : new Color(0.2f, 1f, 0.9f, 0.30f);
     }
 
     private void Update()

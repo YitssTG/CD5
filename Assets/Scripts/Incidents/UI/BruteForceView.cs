@@ -67,8 +67,9 @@ public class BruteForceView : MonoBehaviour
             MinigameUiFx.IconSprite(transform, "KeyIcon", sharedArt.iconKey, .035f, .895f, .078f, .955f, CyberPalette.Cyan);
 
         heading = Text("BRUTE FORCE / ACCESO AL ENTORNO", sharedArt != null && sharedArt.iconKey != null ? .088f : .04f, .89f, .54f, .07f, 24, cyan);
+        heading.alignment = TextAlignmentOptions.Center;
         scoreText = Text("", .64f, .90f, .32f, .06f, 20, muted);
-        scoreText.alignment = TextAlignmentOptions.Right;
+        scoreText.alignment = TextAlignmentOptions.Center;
         Text("DETEN LA LETRA ROJA EN LA FRANJA CENTRAL (5 COLUMNAS)", .04f, .83f, .60f, .05f, 15, muted);
 
         // 5 vertical columns on the left side (.04 .. .56).
@@ -97,6 +98,8 @@ public class BruteForceView : MonoBehaviour
                 t.raycastTarget = false;
                 t.richText = false;
                 t.fontStyle = FontStyles.Bold;
+                t.margin = Vector4.zero;
+                FieldUI.FitText(t, 28, 22);
                 cellTexts[c, r] = t;
             }
             lastCenterSlot[c] = int.MinValue;
@@ -106,7 +109,8 @@ public class BruteForceView : MonoBehaviour
         // Center target band spanning across all 5 columns (drawn above columns for clear alignment).
         float bandH = colH / BruteForceRules.VisibleRows;
         float bandY = colY + BruteForceRules.CenterRow * bandH;
-        centerBand = Panel("Target band", .038f, bandY, .515f, bandH, new Color(cyan.r, cyan.g, cyan.b, .18f));
+        float bandWidth = (BruteForceRules.Columns - 1) * stepX + colW;
+        centerBand = Panel("Target band", startX, bandY, bandWidth, bandH, new Color(cyan.r, cyan.g, cyan.b, .18f));
         // Framed stopping aperture across all five reels.
         targetFrame[0] = MinigameUiFx.IconSprite(centerBand.transform, "Target upper rail", null, 0f, .94f, 1f, 1f, cyan, false);
         targetFrame[1] = MinigameUiFx.IconSprite(centerBand.transform, "Target lower rail", null, 0f, 0f, 1f, .06f, cyan, false);
@@ -121,7 +125,7 @@ public class BruteForceView : MonoBehaviour
         // Right panel: timer, attempts, status, instructions, action button.
         Text("TIEMPO RESTANTE", .58f, .78f, .24f, .04f, 14, muted);
         timerText = Text("35.0 s", .82f, .78f, .14f, .045f, 18, cyan);
-        timerText.alignment = TextAlignmentOptions.Right;
+        timerText.alignment = TextAlignmentOptions.Center;
         Panel("TimerTrack", .58f, .735f, .38f, .03f, colDark);
         timerFill = Panel("TimerFill", .58f, .735f, .38f, .03f, cyan);
 
@@ -171,6 +175,7 @@ public class BruteForceView : MonoBehaviour
         var t = UIFactory.CreateText(value, transform, value, size, new Vector2(x, y), new Vector2(x + w, y + h), value.Contains("\n") ? TextAlignmentOptions.TopLeft : TextAlignmentOptions.MidlineLeft, color, null);
         t.raycastTarget = false;
         t.richText = false;
+        FieldUI.FitText(t, size);
         return t;
     }
 

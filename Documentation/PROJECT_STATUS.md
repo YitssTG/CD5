@@ -1,3 +1,7 @@
+## V7.5.4 — Pulido visual (2026-12-04)
+
+Implementado el pulido visual de V7.5.4 con FieldTerminalMono y SharedUI. Compilación del Editor y construcción de las ocho vistas verificadas. Pendientes la partida cooperativa, la navegación de tablet y la validación interactiva ES/EN. V7.6 sigue pendiente. [Informe y QA](V7_5_4_VISUAL_POLISH.md).
+
 ## Estado V7.5.3 cerrado — 2026-12-04
 
 - **Network Routing**: corregido a 5 fases obligatorias (`3→5`, `4→6`, `5→7`, `6→8`, `7→9` con 2 distractores por fase), empaquetado de 7 orígenes en 28 bits y diseño adaptable en `NetworkRoutingView.cs`.
